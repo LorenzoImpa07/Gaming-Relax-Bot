@@ -1,4 +1,4 @@
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
 
 // ⚠️ INSERISCI QUI GLI ID DELLE TUE CATEGORIE E CANALI PER LA CHIUSURA/TRANSCRIPT
 const ARCHIVE_CATEGORY_ID = '1540379857064558622';
@@ -6,6 +6,7 @@ const TRANSCRIPT_CHANNEL_ID = '1540380023930748969';
 
 module.exports = {
     async execute(interaction) {
+        // Se non è né un bottone né un menu a tendina, esci
         if (!interaction.isButton() && !interaction.isStringSelectMenu()) return;
 
         // 1. Pulsante "Prendi in Carica" (Verde)
@@ -24,6 +25,7 @@ module.exports = {
 
         // 2. Selezione ruolo Candidatura dal menu a tendina interno al ticket
         if (interaction.isStringSelectMenu() && interaction.customId === 'candidature_role_menu') {
+            // Rispondiamo SUBITO a Discord per azzerare il timer dei 3 secondi ed evitare il timeout
             await interaction.deferUpdate();
             
             const selectedRole = interaction.values[0];
@@ -48,14 +50,14 @@ module.exports = {
             // Mantiene solo i bottoni e rimuove il menu a tendina della selezione
             await message.edit({ 
                 embeds: [updatedEmbed], 
-                components: message.components.slice(0, 1) 
+                components: message.components.length > 1 ? [message.components[0]] : [] 
             });
             return;
         }
 
         // 3. Pulsante "Chiudi Ticket" (Rosso)
         if (interaction.isButton() && interaction.customId === 'close_ticket') {
-            await interaction.reply({ content: '🔒 Chiusura del ticket in corso...', ephemeral: true });
+            await interaction.reply({ content: '🔒 Chiusura del ticket in corso...', flags: [MessageFlags.Ephemeral] });
             const channel = interaction.channel;
             const guild = interaction.guild;
 
