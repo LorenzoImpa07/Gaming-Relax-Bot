@@ -1,3 +1,47 @@
+const { 
+    Client, 
+    GatewayIntentBits, 
+    EmbedBuilder, 
+    ActionRowBuilder, 
+    ButtonBuilder, 
+    ButtonStyle, 
+    StringSelectMenuBuilder, 
+    ModalBuilder, 
+    TextInputBuilder, 
+    TextInputStyle, 
+    RoleSelectMenuBuilder, 
+    ChannelSelectMenuBuilder, 
+    ChannelType 
+} = require('discord.js');
+
+// Inizializzazione del client con i permessi necessari
+const client = new Client({
+    intents: [
+        GatewayIntentBits.Guilds,
+        GatewayIntentBits.GuildMessages,
+        GatewayIntentBits.GuildMembers,
+        GatewayIntentBits.MessageContent,
+        GatewayIntentBits.GuildMessageReactions
+    ]
+});
+
+// Cache locali per i flussi di configurazione
+const clientReviewCache = new Map();
+const reactionSetupCache = new Map();
+const panelSetupCache = new Map();
+const giveawaySetupCache = new Map();
+const reactionEmojiMap = new Map();
+
+// Importazione dei moduli esterni (gestori di ticket e moderazione)
+const ticketButtons = require('./buttons/ticketButtons'); // Assicurati che i percorsi siano corretti
+const ticketHandler = require('./handlers/ticketHandler');
+const moderation = require('./commands/moderation');
+const setupCommand = require('./commands/setup-ticket');
+
+client.once('ready', () => {
+    console.log(`[BOT] Loggato come ${client.user.tag}!`);
+});
+
 client.on('interactionCreate', async interaction => {
     
     // -------------------------------------------------------------
@@ -599,4 +643,5 @@ client.on('interactionCreate', async interaction => {
     }
 });
 
+// Legge il token direttamente dalle variabili d'ambiente di Render come richiesto
 client.login(process.env.TOKEN);
