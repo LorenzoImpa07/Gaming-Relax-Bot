@@ -38,7 +38,7 @@ module.exports = {
                     `💬 Presentati in **generale** e conosci persone fantastiche con cui giocare!\n\n` +
                     `🛒 Visita il nostro **Store ufficiale**.`
                 )
-                .setImage('https://i.imgur.com/8QxW5Zq.jpg') // Link diretto all'immagine Gaming Relax
+                .setImage('https://i.imgur.com/8QxW5Zq.jpg')
                 .setFooter({ 
                     text: 'Gaming Relax | Gestione Custom', 
                     iconURL: guild.iconURL() || null 
