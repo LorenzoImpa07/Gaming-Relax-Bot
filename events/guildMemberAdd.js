@@ -19,9 +19,16 @@ module.exports = {
             // 1. Assegnazione automatica del ruolo
             await member.roles.add(ROLE_TO_ASSIGN_ID).catch(err => console.error('Errore assegnazione ruolo:', err));
 
-            // 2. Controllo canale di benvenuto
-            const welcomeChannel = guild.channels.cache.get(WELCOME_CHANNEL_ID);
-            if (!welcomeChannel) return;
+            // 2. Recupero forzato del canale di benvenuto tramite fetch
+            let welcomeChannel = guild.channels.cache.get(WELCOME_CHANNEL_ID);
+            if (!welcomeChannel) {
+                welcomeChannel = await guild.channels.fetch(WELCOME_CHANNEL_ID).catch(() => null);
+            }
+
+            if (!welcomeChannel) {
+                console.error(`[Benvenuto] Canale con ID ${WELCOME_CHANNEL_ID} non trovato!`);
+                return;
+            }
 
             // 3. Costruzione dell'Embed in stile identico alla richiesta
             const welcomeEmbed = new EmbedBuilder()
@@ -71,14 +78,17 @@ module.exports = {
                     .setEmoji('🛒')
             );
 
+            // 5. Invio del messaggio
             await welcomeChannel.send({
                 content: `<@${user.id}>`,
                 embeds: [welcomeEmbed],
                 components: [row1, row2]
             });
 
+            console.log(`[Benvenuto] Pannello inviato con successo per l'utente ${user.tag}`);
+
         } catch (error) {
-            console.error('Errore nel sistema di benvenuto:', error);
+            console.error('Errore critico nel sistema di benvenuto:', error);
         }
     }
 };
