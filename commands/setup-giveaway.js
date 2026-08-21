@@ -28,11 +28,18 @@ module.exports = {
             .setPlaceholder('Es: 1')
             .setRequired(true);
 
-        const durationInput = new TextInputBuilder()
-            .setCustomId('gw_duration')
-            .setLabel('Durata (in minuti)')
+        const durationValueInput = new TextInputBuilder()
+            .setCustomId('gw_duration_value')
+            .setLabel('Durata (inserisci solo il numero)')
             .setStyle(TextInputStyle.Short)
-            .setPlaceholder('Es: 60 (per 1 ora)')
+            .setPlaceholder('Es: 30 (per 30 secondi/minuti/ore)')
+            .setRequired(true);
+
+        const durationUnitInput = new TextInputBuilder()
+            .setCustomId('gw_duration_unit')
+            .setLabel('Unità (seconds, minutes o hours)')
+            .setStyle(TextInputStyle.Short)
+            .setPlaceholder('Scrivi: seconds, minutes oppure hours')
             .setRequired(true);
 
         const descriptionInput = new TextInputBuilder()
@@ -45,7 +52,8 @@ module.exports = {
         modal.addComponents(
             new ActionRowBuilder().addComponents(prizeInput),
             new ActionRowBuilder().addComponents(winnersInput),
-            new ActionRowBuilder().addComponents(durationInput),
+            new ActionRowBuilder().addComponents(durationValueInput),
+            new ActionRowBuilder().addComponents(durationUnitInput),
             new ActionRowBuilder().addComponents(descriptionInput)
         );
 
