@@ -1,4 +1,4 @@
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder } = require('discord.js');
 
 const WELCOME_CHANNEL_ID = '1540385892307574904';
 const ROLE_TO_ASSIGN_ID = '1540361370149724240';
@@ -16,12 +16,13 @@ module.exports = {
         const { guild, user } = member;
 
         try {
-            // Assegnazione ruolo
             await member.roles.add(ROLE_TO_ASSIGN_ID).catch(console.error);
 
-            // Recupero canale
             let welcomeChannel = guild.channels.cache.get(WELCOME_CHANNEL_ID) || await guild.channels.fetch(WELCOME_CHANNEL_ID).catch(() => null);
             if (!welcomeChannel) return;
+
+            // Carica il file locale che hai aggiunto su GitHub
+            const file = new AttachmentBuilder('./benvenuto.jpg');
 
             const welcomeEmbed = new EmbedBuilder()
                 .setColor('#2b2d31')
@@ -34,11 +35,9 @@ module.exports = {
                     { name: '💬 Generale', value: 'Passa a salutare in chat.', inline: false },
                     { name: '🛒 Store', value: 'Visita il nostro shop online.', inline: false }
                 )
-                // Link diretto all'immagine fornita
-                .setImage('https://i.imgur.com/gS4Dk8h.jpg') 
+                .setImage('attachment://benvenuto.jpg') // Indica a Discord di usare l'allegato
                 .setFooter({ text: 'Gaming Relax | Benvenuto' });
 
-            // Creazione bottoni
             const row1 = new ActionRowBuilder().addComponents(
                 new ButtonBuilder().setLabel('Regolamento').setStyle(ButtonStyle.Link).setURL(`https://discord.com/channels/${guild.id}/${CHANNEL_IDS.regolamento}`),
                 new ButtonBuilder().setLabel('Annunci').setStyle(ButtonStyle.Link).setURL(`https://discord.com/channels/${guild.id}/${CHANNEL_IDS.annunci}`)
@@ -53,6 +52,7 @@ module.exports = {
             await welcomeChannel.send({
                 content: `<@${user.id}>`,
                 embeds: [welcomeEmbed],
+                files: [file], // Qui inviamo il file fisicamente
                 components: [row1, row2]
             });
 
