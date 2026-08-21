@@ -12,7 +12,7 @@ module.exports = {
             )
             .setThumbnail(interaction.guild.iconURL() || null);
 
-        // Unico menu a tendina con tutte le categorie richieste
+        // Unico menu a tendina con le opzioni richieste
         const ticketMenu = new ActionRowBuilder().addComponents(
             new StringSelectMenuBuilder()
                 .setCustomId('ticket_main_menu')
@@ -21,13 +21,13 @@ module.exports = {
                     { label: 'Account', value: 'account', description: 'Problemi con password, rimozione premium o registrazione', emoji: '👤' },
                     { label: 'Store', value: 'store', description: 'Supporto acquisti, gift card o trasferimento VIP', emoji: '🛒' },
                     { label: 'Candidature Staff', value: 'candidature', description: 'Candidati per entrare a far parte dello staff', emoji: '👥' },
-                    { label: 'Partnership', value: 'partnership', description: 'Proponi una partnership per il tuo progetto', emoji: '🤝' },
+                    { label: 'Partnership', value: 'partnership', description: 'Proponi una partnership', emoji: '🤝' },
                     { label: 'Supporto Discord', value: 'discord', description: 'Richieste generali o problemi su Discord', emoji: '💬' },
                     { label: 'Ordine', value: 'ordine', description: 'Informazioni sui tuoi ordini', emoji: '📦' }
                 ])
         );
 
-        // Inviamo il pannello unico con il menu unico
+        // Invio del pannello unico con il menu unico
         await interaction.reply({
             embeds: [panelEmbed],
             components: [ticketMenu]
