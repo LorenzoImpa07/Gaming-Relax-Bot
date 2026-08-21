@@ -1,4 +1,4 @@
-const { ChannelType, PermissionFlagsBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const { ChannelType, PermissionFlagsBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require('discord.js');
 
 module.exports = {
     async execute(interaction) {
@@ -10,7 +10,6 @@ module.exports = {
         const { guild, member } = interaction;
         const val = interaction.values[0];
 
-        // Mappatura dei nomi dei ticket in base alla scelta nel menu unico
         const labels = {
             reset_password: 'Reset Password',
             rimozione_premium: 'Rimozione Premium',
@@ -27,30 +26,27 @@ module.exports = {
         const channelName = `ticket-${member.user.username}-${val}`.toLowerCase();
 
         try {
-            // Creazione del canale privato per il ticket
             const ticketChannel = await guild.channels.create({
                 name: channelName,
                 type: ChannelType.GuildText,
                 permissionOverwrites: [
-                    {
-                        id: guild.id,
-                        deny: [PermissionFlagsBits.ViewChannel],
-                    },
-                    {
-                        id: member.id,
-                        allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory],
-                    },
+                    { id: guild.id, deny: [PermissionFlagsBits.ViewChannel] },
+                    { id: member.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] }
                 ],
             });
 
-            // Embed di benvenuto all'interno del ticket aperto
             const welcomeEmbed = new EmbedBuilder()
                 .setColor('#8A2BE2')
                 .setTitle(`🎫 Ticket: ${ticketType}`)
-                .setDescription(`Benvenuto <@${member.id}>!\n\nHai aperto un ticket per: **${ticketType}**.\nDescrivi il tuo problema o la tua richiesta qui sotto: lo Staff ti risponderà il prima possibile.`);
+                .setDescription(`Benvenuto <@${member.id}>!\n\nHai aperto un ticket per: **${ticketType}**.\nDescrivi il tuo problema o la tua richiesta qui sotto: lo Staff ti risponderà il prima possibile.\n\n👤 **Preso in carica da:** *Nessuno*`);
 
-            // Bottone per la chiusura del ticket
-            const closeButton = new ActionRowBuilder().addComponents(
+            // Bottoni: Chiudi (Rosso) + Prendi in Carica (Verde)
+            const actionRow = new ActionRowBuilder().addComponents(
+                new ButtonBuilder()
+                    .setCustomId('take_ticket')
+                    .setLabel('Prendi in Carica')
+                    .setStyle(ButtonStyle.Success)
+                    .setEmoji('🙋‍♂️'),
                 new ButtonBuilder()
                     .setCustomId('close_ticket')
                     .setLabel('Chiudi Ticket')
@@ -58,17 +54,36 @@ module.exports = {
                     .setEmoji('🔒')
             );
 
+            const componentsArray = [actionRow];
+
+            // SE è un ticket Candidatura, aggiungiamo il menu a tendina specifico sotto
+            if (val === 'candidature') {
+                const roleMenu = new ActionRowBuilder().addComponents(
+                    new StringSelectMenuBuilder()
+                        .setCustomId('candidature_role_menu')
+                        .setPlaceholder('Seleziona il ruolo per cui ti candidi...')
+                        .addOptions([
+                            { label: 'Helper', value: 'cand_helper', emoji: '🛡️' },
+                            { label: 'Mod', value: 'cand_mod', emoji: '⚔️' },
+                            { label: 'Grafico', value: 'cand_grafico', emoji: '🎨' },
+                            { label: 'Social Media Manager', value: 'cand_smm', emoji: '📱' },
+                            { label: 'Customer Care', value: 'cand_cc', emoji: '💬' }
+                        ])
+                );
+                componentsArray.push(roleMenu);
+            }
+
             await ticketChannel.send({ 
                 content: `<@${member.id}>`, 
                 embeds: [welcomeEmbed], 
-                components: [closeButton] 
+                components: componentsArray 
             });
 
             await interaction.editReply({ content: `✅ Il tuo ticket è stato aperto con successo: ${ticketChannel}` });
 
         } catch (error) {
             console.error('Errore durante la creazione del ticket:', error);
-            await interaction.editReply({ content: '❌ Si è verificato un errore durante la creazione del ticket.' });
+            await interaction.editReply({ content: '❌ Si è verificato un errore durante la creazione del canale.' });
         }
     }
 };
