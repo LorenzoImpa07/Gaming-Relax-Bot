@@ -18,9 +18,10 @@ const guildMemberAdd = require('./events/guildMemberAdd');
 const setupCommand = require('./commands/setup-ticket');
 const moderation = require('./events/moderation');
 
-// Mappe temporanee per memorizzare i dati dei pannelli
+// Mappe temporanee per memorizzare i dati dei pannelli e delle recensioni
 const panelSetupCache = new Map();
 const giveawaySetupCache = new Map();
+global.clientReviewCache = new Map(); // Cache globale per le recensioni dei ticket
 
 // -------------------------------------------------------------
 // GESTIONE EVENTO INGRESSO UTENTE (Benvenuto & Ruolo automatico)
@@ -31,6 +32,135 @@ client.on('guildMemberAdd', async member => {
 
 client.on('interactionCreate', async interaction => {
     
+    // -------------------------------------------------------------
+    // GESTIONE SISTEMA RECENSIONI TICKET (Stelle, Modale e Invio)
+    // -------------------------------------------------------------
+    
+    // A. Selezione delle stelle dal menu a tendina in DM
+    if (interaction.isStringSelectMenu() && interaction.customId === 'review_stars_select') {
+        const selectedStars = interaction.values[0];
+        
+        // Aggiorna i dati nella cache con le stelle scelte
+        if (clientReviewCache.has(interaction.user.id)) {
+            const data = clientReviewCache.get(interaction.user.id);
+            data.stars = selectedStars;
+            clientReviewCache.set(interaction.user.id, data);
+        } else {
+            clientReviewCache.set(interaction.user.id, {
+                stafferId: interaction.client.user.id,
+                guildId: interaction.guildId || '',
+                stars: selectedStars
+            });
+        }
+
+        // Abilita il bottone per inserire il commento sbloccando l'ActionRow
+        const oldRowSelect = interaction.message.components[0];
+        const oldRowButton = interaction.message.components[1];
+
+        const enabledButtonRow = new ActionRowBuilder().addComponents(
+            ButtonBuilder.from(oldRowButton.components[0]).setDisabled(false)
+        );
+
+        await interaction.update({
+            content: `⭐ Hai selezionato **${selectedStars}/5 stelle**. Ora puoi procedere con il commento sulla gestione del ticket!`,
+            components: [oldRowSelect, enabledButtonRow]
+        });
+        return;
+    }
+
+    // B. Apertura del Modale per inserire il commento della recensione
+    if (interaction.isButton() && interaction.customId === 'open_review_modal') {
+        const modal = new ModalBuilder()
+            .setCustomId('submit_review_modal')
+            .setTitle('📝 Lascia un Commento');
+
+        const commentInput = new TextInputBuilder()
+            .setCustomId('review_comment_text')
+            .setLabel('Come ti sei trovato con la gestione?')
+            .setStyle(TextInputStyle.Paragraph)
+            .setPlaceholder('Raccontaci la tua esperienza con lo staff e il supporto...')
+            .setRequired(false)
+            .setMaxLength(1000);
+
+        modal.addComponents(new ActionRowBuilder().addComponents(commentInput));
+        await interaction.showModal(modal);
+        return;
+    }
+
+    // C. Invio del Modale di recensione e pubblicazione nel canale dedicato
+    if (interaction.isModalSubmit() && interaction.customId === 'submit_review_modal') {
+        await interaction.deferReply({ ephemeral: true });
+
+        const comment = interaction.fields.getTextInputValue('review_comment_text') || 'Nessun commento inserito.';
+        const reviewData = clientReviewCache.get(interaction.user.id) || {
+            stafferId: interaction.client.user.id,
+            guildId: '',
+            stars: '5'
+        };
+
+        const REVIEW_CHANNEL_ID = '1540427267077836822';
+        const targetGuildId = reviewData.guildId;
+
+        if (targetGuildId) {
+            const guild = client.guilds.cache.get(targetGuildId);
+            if (guild) {
+                const reviewChannel = guild.channels.cache.get(REVIEW_CHANNEL_ID);
+                if (reviewChannel) {
+                    const starsCount = parseInt(reviewData.stars) || 5;
+                    const starsString = '⭐'.repeat(starsCount);
+
+                    const now = new Date();
+                    const formattedDate = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}, ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+                    const publicReviewEmbed = new EmbedBuilder()
+                        .setColor('#2b2d31')
+                        .setTitle('📝 Recensione Staff')
+                        .setDescription(
+                            `👤 **Utente**\n<@${interaction.user.id}>\n\n` +
+                            `🤵 **Staffer**\n<@${reviewData.stafferId}>\n\n` +
+                            `⭐ **Stelle**\n${starsString}\n\n` +
+                            `❓ **Come ti sei trovato?**\n${comment}\n\n` +
+                            `_ ${formattedDate} _`
+                        );
+
+                    await reviewChannel.send({ embeds: [publicReviewEmbed] });
+                }
+            }
+        }
+
+        // Pulisce la cache per questo utente
+        clientReviewCache.delete(interaction.user.id);
+
+        // Disattiva il pannello in DM modificando il messaggio originale e rendendo il tasto grigio (Secondary)
+        try {
+            const selectStarsDisabled = new StringSelectMenuBuilder()
+                .setCustomId('review_stars_select')
+                .setPlaceholder('🔒 Recensione già inviata')
+                .addOptions([{ label: 'Completato', value: 'done' }])
+                .setDisabled(true);
+
+            const disabledButton = new ButtonBuilder()
+                .setCustomId('open_review_modal')
+                .setLabel('Recensione Inviata')
+                .setStyle(ButtonStyle.Secondary)
+                .setEmoji('✔️')
+                .setDisabled(true);
+
+            await interaction.message.edit({
+                content: '✅ **Recensione e commento inviati con successo! Grazie mille.**',
+                components: [
+                    new ActionRowBuilder().addComponents(selectStarsDisabled),
+                    new ActionRowBuilder().addComponents(disabledButton)
+                ]
+            });
+        } catch (e) {
+            // Gestione silenziosa se il messaggio in DM non è modificabile
+        }
+
+        await interaction.editReply({ content: '🎉 La tua recensione con il commento sulla gestione è stata pubblicata con successo! Grazie.' });
+        return;
+    }
+
     // 1. Gestione dei menu a tendina o bottoni dentro ai ticket
     if (interaction.isButton() || (interaction.isStringSelectMenu() && interaction.customId !== 'ticket_main_menu' && interaction.customId !== 'select_panel_channel' && interaction.customId !== 'select_regolamento' && interaction.customId !== 'select_giveaway_channel')) {
         // Escludiamo i bottoni del giveaway dalla gestione ticket
@@ -217,7 +347,6 @@ client.on('interactionCreate', async interaction => {
             } else if (durationUnit.startsWith('hour') || durationUnit.startsWith('or')) {
                 durationMs = durationValue * 60 * 60 * 1000;
             } else {
-                // Default: minuti (minutes)
                 durationMs = durationValue * 60 * 1000;
             }
 
@@ -310,7 +439,7 @@ client.on('interactionCreate', async interaction => {
             const timestampUnix = Math.floor(endsAt / 1000);
 
             const embed = new EmbedBuilder()
-                .setColor('#5865F2') // Blu Discord richiesto
+                .setColor('#5865F2')
                 .setTitle('🎉 GIVEAWAY - GAMING RELAX 🎉')
                 .setDescription(`${data.customDesc}\n\n` +
                               `🎁 **Premio:** ${data.prize}\n` +
@@ -324,12 +453,12 @@ client.on('interactionCreate', async interaction => {
                 new ButtonBuilder()
                     .setCustomId('join_giveaway')
                     .setLabel('Partecipa')
-                    .setStyle(ButtonStyle.Success) // Verde
+                    .setStyle(ButtonStyle.Success)
                     .setEmoji('🎉'),
                 new ButtonBuilder()
                     .setCustomId('show_participants')
                     .setLabel('Mostra Partecipanti')
-                    .setStyle(ButtonStyle.Secondary) // Grigio
+                    .setStyle(ButtonStyle.Secondary)
                     .setEmoji('📋')
             );
 
