@@ -24,13 +24,13 @@ module.exports = {
                 '━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
                 '👥 **Candidature**\n' +
                 'La tua candidatura è stata accettata? Apri un ticket per completare la procedura con lo Staff.\n\n' +
-                 '━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
+                '━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
                 '🤝 **Partnership**\n' +
                 'Vuoi diventare partner di Gaming Relax? Apri un ticket e raccontaci del tuo progetto.\n\n' +
-                 '━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
+                '━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
                 '💬 **Supporto Discord**\n' +
-                'Hai bisogno di parlare con lo Staff ma non trovi la categoria giusta? Apri un ticket qui.'
-                 '━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
+                'Hai bisogno di parlare con lo Staff ma non trovi la categoria giusta? Apri un ticket qui.\n' +
+                '━━━━━━━━━━━━━━━━━━━━━━━'
             )
             .setThumbnail(interaction.guild.iconURL() || null);
 
@@ -47,7 +47,7 @@ module.exports = {
                     { label: 'Trasferimento VIP', value: 'trasferimento_vip', description: 'Trasferisci il tuo VIP su un altro account', emoji: '👑' },
                     { label: 'Store - Altro', value: 'store_altro', description: 'Aiuto generale con lo store', emoji: '❓' },
                     { label: 'Candidature', value: 'candidature', description: 'Completa la procedura di candidatura', emoji: '👥' },
-                    { label: 'Partnership', description: 'Proponi una partnership per il tuo progetto', value: 'partnership', emoji: '🤝' },
+                    { label: 'Partnership', value: 'partnership', description: 'Proponi una partnership per il tuo progetto', emoji: '🤝' },
                     { label: 'Supporto Discord', value: 'discord', description: 'Richieste generali o problemi su Discord', emoji: '💬' }
                 ])
         );
