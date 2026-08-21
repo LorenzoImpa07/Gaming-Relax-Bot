@@ -30,7 +30,7 @@ module.exports = {
                 return;
             }
 
-            // 3. Costruzione dell'Embed in stile identico alla richiesta
+            // 3. Costruzione dell'Embed
             const welcomeEmbed = new EmbedBuilder()
                 .setColor('#2b2d31')
                 .setAuthor({ 
@@ -54,35 +54,42 @@ module.exports = {
             // 4. Creazione dei bottoni di collegamento rapido ai canali
             const row1 = new ActionRowBuilder().addComponents(
                 new ButtonBuilder()
-                    .setLabel('Regolamento')
-                    .setStyle(ButtonStyle.Link)
-                    .setUrl(`https://discord.com/channels/${guild.id}/${CHANNEL_IDS.regolamento}`)
-                    .setEmoji('📖'),
-                new ButtonBuilder()
-                    .setLabel('Annunci')
-                    .setStyle(ButtonStyle.Link)
-                    .setUrl(`https://discord.com/channels/${guild.id}/${CHANNEL_IDS.annunci}`)
-                    .setEmoji('📢')
+                    .setCustomId('btn_regolamento') // Messo temporaneamente come placeholder se dà problemi il link diretto, oppure usiamo direttamente il Link corretto:
             );
 
-            const row2 = new ActionRowBuilder().addComponents(
-                new ButtonBuilder()
-                    .setLabel('Partner')
-                    .setStyle(ButtonStyle.Link)
-                    .setUrl(`https://discord.com/channels/${guild.id}/${CHANNEL_IDS.partner}`)
-                    .setEmoji('🤝'),
-                new ButtonBuilder()
-                    .setLabel('Store')
-                    .setStyle(ButtonStyle.Link)
-                    .setUrl(`https://discord.com/channels/${guild.id}/${CHANNEL_IDS.store}`)
-                    .setEmoji('🛒')
-            );
+            // Ricostruiamo i bottoni di tipo Link in modo pulito e sicuro
+            const buttonRegolamento = new ButtonBuilder()
+                .setLabel('Regolamento')
+                .setEmoji('📖')
+                .setStyle(ButtonStyle.Link)
+                .setURL(`https://discord.com/channels/${guild.id}/${CHANNEL_IDS.regolamento}`);
 
-            // 5. Invio del messaggio
+            const buttonAnnunci = new ButtonBuilder()
+                .setLabel('Annunci')
+                .setEmoji('📢')
+                .setStyle(ButtonStyle.Link)
+                .setURL(`https://discord.com/channels/${guild.id}/${CHANNEL_IDS.annunci}`);
+
+            const buttonPartner = new ButtonBuilder()
+                .setLabel('Partner')
+                .setEmoji('🤝')
+                .setStyle(ButtonStyle.Link)
+                .setURL(`https://discord.com/channels/${guild.id}/${CHANNEL_IDS.partner}`);
+
+            const buttonStore = new ButtonBuilder()
+                .setLabel('Store')
+                .setEmoji('🛒')
+                .setStyle(ButtonStyle.Link)
+                .setURL(`https://discord.com/channels/${guild.id}/${CHANNEL_IDS.store}`);
+
+            const rowA = new ActionRowBuilder().addComponents(buttonRegolamento, buttonAnnunci);
+            const rowB = new ActionRowBuilder().addComponents(buttonPartner, buttonStore);
+
+            // 5. Invio del messaggio nel canale
             await welcomeChannel.send({
                 content: `<@${user.id}>`,
                 embeds: [welcomeEmbed],
-                components: [row1, row2]
+                components: [rowA, rowB]
             });
 
             console.log(`[Benvenuto] Pannello inviato con successo per l'utente ${user.tag}`);
