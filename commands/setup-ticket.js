@@ -24,10 +24,13 @@ module.exports = {
                 '━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
                 '👥 **Candidature**\n' +
                 'La tua candidatura è stata accettata? Apri un ticket per completare la procedura con lo Staff.\n\n' +
+                 '━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
                 '🤝 **Partnership**\n' +
                 'Vuoi diventare partner di Gaming Relax? Apri un ticket e raccontaci del tuo progetto.\n\n' +
+                 '━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
                 '💬 **Supporto Discord**\n' +
                 'Hai bisogno di parlare con lo Staff ma non trovi la categoria giusta? Apri un ticket qui.'
+                 '━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
             )
             .setThumbnail(interaction.guild.iconURL() || null);
 
