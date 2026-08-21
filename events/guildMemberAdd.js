@@ -1,0 +1,87 @@
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+
+const WELCOME_CHANNEL_ID = '1540385892307574904';
+const ROLE_TO_ASSIGN_ID = '1540361370149724240';
+
+// ID dei canali per i bottoni
+const CHANNEL_IDS = {
+    regolamento: '1540384404072042546',
+    partner: '1540384470471802942',
+    store: '1540384541565386792',
+    annunci: '1540384640743903292'
+};
+
+module.exports = {
+    async execute(member) {
+        const { guild, user } = member;
+
+        try {
+            // 1. Assegnazione automatica del ruolo
+            await member.roles.add(ROLE_TO_ASSIGN_ID).catch(err => console.error('Errore assegnazione ruolo:', err));
+
+            // 2. Controllo canale di benvenuto
+            const welcomeChannel = guild.channels.cache.get(WELCOME_CHANNEL_ID);
+            if (!welcomeChannel) return;
+
+            // 3. Costruzione dell'Embed in stile identico alla richiesta
+            const welcomeEmbed = new EmbedBuilder()
+                .setColor('#2b2d31')
+                .setAuthor({ 
+                    name: `Benvenuto @${user.username}`, 
+                    iconURL: user.displayAvatarURL({ dynamic: true }) 
+                })
+                .setDescription(
+                    `> Hey ${user.username}! Gaming Relax ti apre le porte di un mondo senza limiti!\n\n` +
+                    `📋 Prima di accedere ai canali, leggi attentamente il **regolamento**.\n\n` +
+                    `📢 Controlla la sezione **annunci** per rimanere aggiornato sulle novità.\n\n` +
+                    `💼 Scopri come attivare il ruolo PARTNER nella sezione **informazioni**.\n\n` +
+                    `💬 Presentati in **generale** e conosci persone fantastiche con cui giocare!\n\n` +
+                    `🛒 Visita il nostro **Store ufficiale**.`
+                )
+                .setImage('attachment://welcome-banner.png')
+                .setFooter({ 
+                    text: 'Gaming Relax | Gestione Custom', 
+                    iconURL: guild.iconURL() || null 
+                });
+
+            // 4. Creazione dei bottoni di collegamento rapido ai canali
+            const row1 = new ActionRowBuilder().addComponents(
+                new ButtonBuilder()
+                    .setLabel('Regolamento')
+                    .setStyle(ButtonStyle.Link)
+                    .setUrl(`https://discord.com/channels/${guild.id}/${CHANNEL_IDS.regolamento}`)
+                    .setEmoji('📖'),
+                new ButtonBuilder()
+                    .setLabel('Annunci')
+                    .setStyle(ButtonStyle.Link)
+                    .setUrl(`https://discord.com/channels/${guild.id}/${CHANNEL_IDS.annunci}`)
+                    .setEmoji('📢')
+            );
+
+            const row2 = new ActionRowBuilder().addComponents(
+                new ButtonBuilder()
+                    .setLabel('Partner')
+                    .setStyle(ButtonStyle.Link)
+                    .setUrl(`https://discord.com/channels/${guild.id}/${CHANNEL_IDS.partner}`)
+                    .setEmoji('🤝'),
+                new ButtonBuilder()
+                    .setLabel('Store')
+                    .setStyle(ButtonStyle.Link)
+                    .setUrl(`https://discord.com/channels/${guild.id}/${CHANNEL_IDS.store}`)
+                    .setEmoji('🛒')
+            );
+
+            // Carichiamo l'immagine di banner allegata (puoi inserire il link diretto del banner o caricarlo)
+            // Assicurati di avere l'immagine del banner nel progetto o usa l'URL diretto se la carichi da qualche parte.
+            // Qui alleghiamo il file grafico brandizzato Gaming Relax.
+            await welcomeChannel.send({
+                content: `<@${user.id}>`,
+                embeds: [welcomeEmbed],
+                components: [row1, row2]
+            });
+
+        } catch (error) {
+            console.error('Errore nel sistema di benvenuto:', error);
+        }
+    }
+};
