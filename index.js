@@ -16,6 +16,7 @@ const ticketHandler = require('./events/ticketHandler');
 const ticketButtons = require('./events/ticketButtons');
 const guildMemberAdd = require('./events/guildMemberAdd'); 
 const setupCommand = require('./commands/setup-ticket');
+const moderation = require('./events/moderation'); // <-- Import del sistema di moderazione
 
 // Mappa temporanea per memorizzare i dati dei pannelli (Annunci)
 const panelSetupCache = new Map();
@@ -92,7 +93,6 @@ client.on('interactionCreate', async interaction => {
             .setFooter({ text: 'Gaming Relax | Sistema Regolamenti' })
             .setTimestamp();
 
-        // Se l'utente seleziona il regolamento generale, mandiamo 2 parti per via del limite dei caratteri di Discord
         if (selected === 'reg_gen') {
             const embed2 = new EmbedBuilder()
                 .setColor('#2b2d31')
@@ -109,10 +109,19 @@ client.on('interactionCreate', async interaction => {
      
     // 4. Command handling (Slash Commands)
     if (interaction.isChatInputCommand()) {
-        if (interaction.commandName === 'setup-ticket') {
+        const commandName = interaction.commandName;
+
+        // Gestione comandi di moderazione
+        const modCommands = ['warn', 'mute', 'kick', 'ban', 'unban', 'userinfo', 'purge'];
+        if (modCommands.includes(commandName)) {
+            await moderation.execute(interaction);
+            return;
+        }
+
+        if (commandName === 'setup-ticket') {
             await setupCommand.execute(interaction);
         } 
-        else if (interaction.commandName === 'annunci') {
+        else if (commandName === 'annunci') {
             const modal = new ModalBuilder()
                 .setCustomId('setup_panel_modal_annunci')
                 .setTitle('📢 Crea Annuncio');
@@ -138,8 +147,11 @@ client.on('interactionCreate', async interaction => {
 
             await interaction.showModal(modal);
         }
-        else if (interaction.commandName === 'regolamento') {
-            // Crea il pannello fisso con il menu a tendina per il regolamento
+        else if (commandName === 'regolamento') {
+            // Rispondiamo in modo effimero e cancelliamo subito per non lasciare il messaggio del comando visibile
+            await interaction.deferReply({ ephemeral: true });
+            await interaction.deleteReply().catch(() => {});
+
             const menu = new StringSelectMenuBuilder()
                 .setCustomId('select_regolamento')
                 .setPlaceholder('📜 Seleziona una sezione del regolamento...')
@@ -159,8 +171,6 @@ client.on('interactionCreate', async interaction => {
                 embeds: [embed],
                 components: [new ActionRowBuilder().addComponents(menu)]
             });
-
-            await interaction.reply({ content: '✅ Pannello del regolamento inviato con successo in questo canale!', ephemeral: true });
         }
     }
 
@@ -241,19 +251,20 @@ client.on('interactionCreate', async interaction => {
 client.once('ready', async () => {
     console.log(`Bot online come ${client.user.tag}!`);
     
-    // Registrazione automatica dei comandi Slash su Discord
+    // Registrazione automatica dei comandi Slash su Discord (inclusi i comandi di moderazione)
     const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_TOKEN);
     await rest.put(Routes.applicationCommands(client.user.id), {
         body: [
-            new SlashCommandBuilder()
-                .setName('setup-ticket')
-                .setDescription('Invia il pannello dei ticket'),
-            new SlashCommandBuilder()
-                .setName('annunci')
-                .setDescription('Crea e invia un pannello di annunci personalizzato'),
-            new SlashCommandBuilder()
-                .setName('regolamento')
-                .setDescription('Invia il pannello fisso del regolamento nel canale corrente')
+            new SlashCommandBuilder().setName('setup-ticket').setDescription('Invia il pannello dei ticket'),
+            new SlashCommandBuilder().setName('annunci').setDescription('Crea e invia un pannello di annunci personalizzato'),
+            new SlashCommandBuilder().setName('regolamento').setDescription('Invia il pannello fisso del regolamento nel canale corrente'),
+            new SlashCommandBuilder().setName('purge').setDescription('Elimina messaggi in massa').addIntegerOption(o => o.setName('quantità').setDescription('Numero di messaggi (1-100)').setRequired(true)),
+            new SlashCommandBuilder().setName('userinfo').setDescription('Visualizza le informazioni di un utente').addUserOption(o => o.setName('utente').setDescription('Utente da analizzare').setRequired(true)),
+            new SlashCommandBuilder().setName('warn').setDescription('Avverti un utente').addUserOption(o => o.setName('utente').setRequired(true)).addStringOption(o => o.setName('motivo').setDescription('Motivo del warn')),
+            new SlashCommandBuilder().setName('mute').setDescription('Muta un utente tramite timeout').addUserOption(o => o.setName('utente').setRequired(true)).addIntegerOption(o => o.setName('minuti').setDescription('Durata in minuti').setRequired(true)).addStringOption(o => o.setName('motivo')),
+            new SlashCommandBuilder().setName('kick').setDescription('Espelli un utente').addUserOption(o => o.setName('utente').setRequired(true)).addStringOption(o => o.setName('motivo')),
+            new SlashCommandBuilder().setName('ban').setDescription('Banna permanentemente un utente').addUserOption(o => o.setName('utente').setRequired(true)).addStringOption(o => o.setName('motivo')),
+            new SlashCommandBuilder().setName('unban').setDescription('Sbanna un utente tramite il suo ID').addStringOption(o => o.setName('id').setDescription('ID Discord dell\'utente').setRequired(true)).addStringOption(o => o.setName('motivo'))
         ]
     });
 });
