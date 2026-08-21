@@ -19,7 +19,7 @@ module.exports = {
                 '🛒 **Store**\n' +
                 'Seleziona la categoria più adatta per ricevere supporto con il nostro Store:\n' +
                 '• 💳 **Paga con gift card:** Acquista dallo Store con una gift card.\n' +
-                '• 👑 **Trasferimento gift card:** Trasferisci la tua gift card su un altro account.\n' +
+                '• 👑 **Trasferimento VIP:** Trasferisci il tuo VIP su un altro account.\n' +
                 '• ❓ **Altro:** Se ti serve aiuto con il nostro store.\n\n' +
                 '━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
                 '👥 **Candidature**\n' +
@@ -44,7 +44,7 @@ module.exports = {
                     { label: 'Rimozione premium', value: 'rimozione_premium', description: 'Hai usato /premium per errore', emoji: '💎' },
                     { label: 'Supporto registrazione', value: 'supporto_registrazione', description: 'Problemi con la registrazione', emoji: '🔌' },
                     { label: 'Paga con gift card', value: 'gift_card', description: 'Acquista dallo Store con gift card', emoji: '💳' },
-                    { label: 'Trasferimento gift card', value: 'trasferimento_vip', description: 'Trasferisci la tua gift card su un altro account', emoji: '👑' },
+                    { label: 'Trasferimento VIP', value: 'trasferimento_vip', description: 'Trasferisci il tuo VIP su un altro account', emoji: '👑' },
                     { label: 'Store - Altro', value: 'store_altro', description: 'Aiuto generale con lo store', emoji: '❓' },
                     { label: 'Candidature', value: 'candidature', description: 'Completa la procedura di candidatura', emoji: '👥' },
                     { label: 'Partnership', value: 'partnership', description: 'Proponi una partnership per il tuo progetto', emoji: '🤝' },
