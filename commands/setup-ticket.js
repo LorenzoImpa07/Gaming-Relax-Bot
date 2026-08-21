@@ -2,12 +2,10 @@ const { EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder, ButtonBuilder, 
 
 module.exports = {
     async execute(interaction) {
-        // Risposta iniziale nascosta per evitare il timeout di Discord
-        await interaction.reply({ content: 'Creazione del pannello dei ticket in corso...', ephemeral: true });
-
+        await interaction.reply({ content: 'Invio del pannello dei ticket in corso...', ephemeral: true });
         const channel = interaction.channel;
 
-        // 1. Messaggio Principale (Header + Thumbnail)
+        // 1. Messaggio Principale (Header)
         const mainEmbed = new EmbedBuilder()
             .setColor('#8A2BE2')
             .setTitle('🎫 Apri un Ticket')
@@ -16,14 +14,16 @@ module.exports = {
         
         await channel.send({ embeds: [mainEmbed] });
 
-        // 2. Sezione Account + Menu Account
+        // 2. Sezione Account + Menu
         const accountEmbed = new EmbedBuilder()
             .setColor('#8A2BE2')
             .setTitle('👤 Account')
-            .setDescription('Seleziona la categoria più adatta per ricevere supporto sul tuo account:\n\n' +
+            .setDescription(
+                'Seleziona la categoria più adatta per ricevere supporto sul tuo account:\n\n' +
                 '• ❌ **Reset password:** Se hai dimenticato la password.\n' +
                 '• 💎 **Rimozione premium:** Se hai usato `/premium` per errore e vuoi rimuoverlo.\n' +
-                '• 🔌 **Supporto registrazione:** Se hai problemi con la registrazione.');
+                '• 🔌 **Supporto registrazione:** Se hai problemi con la registrazione.'
+            );
 
         const accountMenu = new ActionRowBuilder().addComponents(
             new StringSelectMenuBuilder()
@@ -37,37 +37,16 @@ module.exports = {
         );
         await channel.send({ embeds: [accountEmbed], components: [accountMenu] });
 
-        // 3. Sezione Modalità di gioco + Menu Modalità
-        const gamemodeEmbed = new EmbedBuilder()
-            .setColor('#8A2BE2')
-            .setTitle('🎮 Modalità di gioco')
-            .setDescription('Ti serve supporto su una delle nostre modalità? Seleziona quella che ti interessa.\n\n' +
-                '• 🏰 **KitPvP:** Se ti serve supporto sulla modalità KitPvP.\n' +
-                '• ⚔️ **BoxPvP:** Se ti serve supporto sulla modalità BoxPvP.\n' +
-                '• 🌲 **SMP:** Se ti serve supporto sulla modalità SMP.\n' +
-                '• 🏕️ **Survival:** Se ti serve supporto sulla modalità Survival.');
-
-        const gamemodeMenu = new ActionRowBuilder().addComponents(
-            new StringSelectMenuBuilder()
-                .setCustomId('ticket_gamemode_menu')
-                .setPlaceholder('Seleziona la modalità...')
-                .addOptions([
-                    { label: 'KitPvP', value: 'kitpvp', emoji: '🏰' },
-                    { label: 'BoxPvP', value: 'boxpvp', emoji: '⚔️' },
-                    { label: 'SMP', value: 'smp', emoji: '🌲' },
-                    { label: 'Survival', value: 'survival', emoji: '🏕️' }
-                ])
-        );
-        await channel.send({ embeds: [gamemodeEmbed], components: [gamemodeMenu] });
-
-        // 4. Sezione Store + Menu Store
+        // 3. Sezione Store + Menu
         const storeEmbed = new EmbedBuilder()
             .setColor('#8A2BE2')
             .setTitle('🛒 Store')
-            .setDescription('Seleziona la categoria più adatta per ricevere supporto con il nostro Store:\n\n' +
+            .setDescription(
+                'Seleziona la categoria più adatta per ricevere supporto con il nostro Store:\n\n' +
                 '• 💳 **Paga con gift card:** Acquista dallo Store con una gift card.\n' +
                 '• 👑 **Trasferimento VIP:** Trasferisci il tuo VIP su un altro account.\n' +
-                '• ❓ **Altro:** Se ti serve aiuto con il nostro store.');
+                '• ❓ **Altro:** Se ti serve aiuto con il nostro store.'
+            );
 
         const storeMenu = new ActionRowBuilder().addComponents(
             new StringSelectMenuBuilder()
@@ -81,18 +60,7 @@ module.exports = {
         );
         await channel.send({ embeds: [storeEmbed], components: [storeMenu] });
 
-        // 5. Sezione Unban + Bottone
-        const unbanEmbed = new EmbedBuilder()
-            .setColor('#8A2BE2')
-            .setTitle('❌ Richiesta unban/unmute')
-            .setDescription('Pensi di essere stato mutato o bannato ingiustamente?\nApri un ticket per richiedere una revisione allo Staff.');
-
-        const unbanBtn = new ActionRowBuilder().addComponents(
-            new ButtonBuilder().setCustomId('ticket_unban').setLabel('Apri un Ticket').setStyle(ButtonStyle.Primary).setEmoji('🎫')
-        );
-        await channel.send({ embeds: [unbanEmbed], components: [unbanBtn] });
-
-        // 6. Sezione Candidature + Bottone
+        // 4. Sezione Candidature + Bottone
         const candidatureEmbed = new EmbedBuilder()
             .setColor('#8A2BE2')
             .setTitle('👥 Candidature')
@@ -103,7 +71,7 @@ module.exports = {
         );
         await channel.send({ embeds: [candidatureEmbed], components: [candidatureBtn] });
 
-        // 7. Sezione Partnership + Bottone
+        // 5. Sezione Partnership + Bottone
         const partnershipEmbed = new EmbedBuilder()
             .setColor('#8A2BE2')
             .setTitle('🤝 Partnership')
@@ -114,7 +82,7 @@ module.exports = {
         );
         await channel.send({ embeds: [partnershipEmbed], components: [partnershipBtn] });
 
-        // 8. Sezione Supporto Discord + Bottone
+        // 6. Sezione Supporto Discord + Bottone
         const discordEmbed = new EmbedBuilder()
             .setColor('#8A2BE2')
             .setTitle('💬 Supporto Discord')
