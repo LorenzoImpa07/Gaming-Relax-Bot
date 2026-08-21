@@ -1,6 +1,6 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
 
-// ⚠️ INSERISCI QUI GLI ID DELLE TUE CATEGORIE E CANALI PER LA CHIUSURA/TRANSCRIPT
+// ID configurati per archivio e transcript
 const ARCHIVE_CATEGORY_ID = '1540379857064558622';
 const TRANSCRIPT_CHANNEL_ID = '1540380023930748969';
 
@@ -9,12 +9,16 @@ module.exports = {
         // Se non è né un bottone né un menu a tendina, esci
         if (!interaction.isButton() && !interaction.isStringSelectMenu()) return;
 
-        // 1. Pulsante "Prendi in Carica" (Verde)
+        // -------------------------------------------------------------
+        // 1. PULSANTE "PRENDI IN CARICA" (Verde)
+        // -------------------------------------------------------------
         if (interaction.isButton() && interaction.customId === 'take_ticket') {
             await interaction.deferUpdate();
             const staffMember = interaction.user;
             const message = interaction.message;
             const oldEmbed = message.embeds[0];
+
+            if (!oldEmbed) return;
 
             const updatedEmbed = EmbedBuilder.from(oldEmbed)
                 .setDescription(oldEmbed.description.replace('*Nessuno*', `<@${staffMember.id}>`));
@@ -23,9 +27,10 @@ module.exports = {
             return;
         }
 
-        // 2. Selezione ruolo Candidatura dal menu a tendina interno al ticket
+        // -------------------------------------------------------------
+        // 2. SELEZIONE RUOLO CANDIDATURA (Menu a tendina)
+        // -------------------------------------------------------------
         if (interaction.isStringSelectMenu() && interaction.customId === 'candidature_role_menu') {
-            // Rispondiamo SUBITO a Discord per azzerare il timer dei 3 secondi ed evitare il timeout
             await interaction.deferUpdate();
             
             const selectedRole = interaction.values[0];
@@ -41,6 +46,8 @@ module.exports = {
             const message = interaction.message;
             const oldEmbed = message.embeds[0];
 
+            if (!oldEmbed) return;
+
             const updatedEmbed = EmbedBuilder.from(oldEmbed)
                 .setDescription(
                     oldEmbed.description + 
@@ -55,40 +62,101 @@ module.exports = {
             return;
         }
 
-        // 3. Pulsante "Chiudi Ticket" (Rosso)
+        // -------------------------------------------------------------
+        // 3. PULSANTE "CHIUDI TICKET" (Rosso) & RESOCONTO PROFESSIONALE
+        // -------------------------------------------------------------
         if (interaction.isButton() && interaction.customId === 'close_ticket') {
-            await interaction.reply({ content: '🔒 Chiusura del ticket in corso...', flags: [MessageFlags.Ephemeral] });
+            await interaction.reply({ 
+                content: '🔒 Chiusura del ticket in corso e generazione del resoconto...', 
+                flags: [MessageFlags.Ephemeral] 
+            });
+
             const channel = interaction.channel;
             const guild = interaction.guild;
 
             try {
-                // Sposta il canale nella categoria archivio
-                if (ARCHIVE_CATEGORY_ID && ARCHIVE_CATEGORY_ID !== 'METTI_QUI_ID_CATEGORIA_ARCHIVIO') {
-                    await channel.setParent(ARCHIVE_CATEGORY_ID).catch(() => {});
+                // Recupera i messaggi per analizzarli e stilare il transcript
+                const fetchedMessages = await channel.messages.fetch({ limit: 100 });
+                const messageList = Array.from(fetchedMessages.values()).reverse();
+
+                // Trova il messaggio iniziale del bot nel ticket
+                const firstMsg = messageList.find(m => m.author.id === interaction.client.user.id && m.embeds.length > 0);
+                const welcomeEmbed = firstMsg ? firstMsg.embeds[0] : null;
+
+                // Variabili di estrazione dati
+                let ticketOpener = 'Sconosciuto';
+                let takenBy = 'Nessuno';
+                let roleSelected = null;
+                let ticketType = 'Supporto Generale';
+
+                if (firstMsg && firstMsg.content) {
+                    const matchUser = firstMsg.content.match(/<@!?(\d+)>/);
+                    if (matchUser) ticketOpener = `<@${matchUser[1]}>`;
                 }
 
-                // Blocca la scrittura nel canale
-                await channel.permissionOverwrites.edit(guild.id, { SendMessages: false }).catch(() => {});
+                if (welcomeEmbed) {
+                    if (welcomeEmbed.title) {
+                        ticketType = welcomeEmbed.title.replace('🎫 Ticket: ', '').trim();
+                    }
 
-                // Genera il resoconto (Transcript)
-                const messages = await channel.messages.fetch({ limit: 100 });
-                const transcriptContent = messages.reverse().map(m => `[${m.author.tag}]: ${m.content}`).join('\n');
+                    const desc = welcomeEmbed.description || '';
+                    
+                    // Estrae chi ha preso in carico il ticket
+                    const matchTaken = desc.match(/Preso in carica da:\s*(<@!?\d+>)/i);
+                    if (matchTaken) takenBy = matchTaken[1];
 
+                    // Estrae il ruolo della candidatura se presente
+                    const matchRole = desc.match(/Ruolo selezionato:\s*`([^`]+)`/i);
+                    if (matchRole) roleSelected = matchRole[1];
+                }
+
+                // Genera la trascrizione testuale leggibile
+                const formattedTranscript = messageList
+                    .filter(m => !m.author.bot || m.content.length > 0)
+                    .map(m => {
+                        const time = m.createdAt.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+                        return `[${time}] ${m.author.username}: ${m.content || '[Allegato/Embed]'}`;
+                    })
+                    .join('\n');
+
+                // Costruzione del Pannello Embed di Resoconto Professionale
                 const transcriptEmbed = new EmbedBuilder()
-                    .setColor('#FF0000')
-                    .setTitle('📁 Resoconto Ticket Chiuso')
-                    .setDescription(`Il ticket **${channel.name}** è stato chiuso da <@${interaction.user.id}>.\n\n**Anteprima Messaggi:**\n\`\`\`text\n${transcriptContent.slice(0, 1000)}\n\`\`\``)
+                    .setColor('#8A2BE2')
+                    .setTitle(`📄 RESOCONTO TICKET: #${channel.name}`)
+                    .setDescription('```fix\nIl seguente ticket è stato chiuso ed archiviato con successo.\n```')
+                    .addFields(
+                        { name: '👤 Aperto da', value: ticketOpener, inline: true },
+                        { name: '🔒 Chiuso da', value: `<@${interaction.user.id}>`, inline: true },
+                        { name: '🙋‍♂️ Preso in carica', value: takenBy, inline: true },
+                        { name: '🎫 Categoria', value: `\`${ticketType}\``, inline: true },
+                        ...(roleSelected ? [{ name: '📌 Ruolo Candidatura', value: `\`${roleSelected}\``, inline: true }] : []),
+                        { name: '💬 Messaggi totali', value: `\`${messageList.length}\``, inline: true },
+                        { 
+                            name: '📝 Storico Conversazione (Ultimi Messaggi)', 
+                            value: formattedTranscript ? `\`\`\`text\n${formattedTranscript.slice(-1024)}\n\`\`\`` : '`Nessun messaggio rilevato.`', 
+                            inline: false 
+                        }
+                    )
+                    .setFooter({ text: 'Gaming Relax • Sistema Gestione Ticket', iconURL: guild.iconURL() || null })
                     .setTimestamp();
 
-                // Invia il pannello del transcript nel canale designato
-                if (TRANSCRIPT_CHANNEL_ID && TRANSCRIPT_CHANNEL_ID !== 'METTI_QUI_ID_CANALE_TRANSCRIPT') {
+                // Invia il pannello nel canale transcript configurato
+                if (TRANSCRIPT_CHANNEL_ID) {
                     const transcriptChannel = guild.channels.cache.get(TRANSCRIPT_CHANNEL_ID);
                     if (transcriptChannel) {
                         await transcriptChannel.send({ embeds: [transcriptEmbed] });
                     }
                 }
 
-                // Elimina il canale dopo 5 secondi
+                // Sposta il canale nella categoria archivio
+                if (ARCHIVE_CATEGORY_ID) {
+                    await channel.setParent(ARCHIVE_CATEGORY_ID).catch(() => {});
+                }
+
+                // Toglie i permessi di scrittura nel canale
+                await channel.permissionOverwrites.edit(guild.id, { SendMessages: false }).catch(() => {});
+
+                // Elimina automaticamente il canale dopo 5 secondi
                 setTimeout(async () => {
                     await channel.delete().catch(() => {});
                 }, 5000);
