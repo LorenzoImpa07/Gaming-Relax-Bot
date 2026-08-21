@@ -38,7 +38,7 @@ module.exports = {
                     `💬 Presentati in **generale** e conosci persone fantastiche con cui giocare!\n\n` +
                     `🛒 Visita il nostro **Store ufficiale**.`
                 )
-                .setImage('attachment://welcome-banner.png')
+                .setImage('https://i.imgur.com/8QxW5Zq.jpg') // Link diretto all'immagine Gaming Relax
                 .setFooter({ 
                     text: 'Gaming Relax | Gestione Custom', 
                     iconURL: guild.iconURL() || null 
@@ -71,9 +71,6 @@ module.exports = {
                     .setEmoji('🛒')
             );
 
-            // Carichiamo l'immagine di banner allegata (puoi inserire il link diretto del banner o caricarlo)
-            // Assicurati di avere l'immagine del banner nel progetto o usa l'URL diretto se la carichi da qualche parte.
-            // Qui alleghiamo il file grafico brandizzato Gaming Relax.
             await welcomeChannel.send({
                 content: `<@${user.id}>`,
                 embeds: [welcomeEmbed],
