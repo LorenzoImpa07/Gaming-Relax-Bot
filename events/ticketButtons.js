@@ -8,7 +8,7 @@ module.exports = {
     async execute(interaction) {
         if (!interaction.isButton() && !interaction.isStringSelectMenu()) return;
 
-        // 1. Pulsante "Prendi in Carica"
+        // 1. Pulsante "Prendi in Carica" (Verde)
         if (interaction.isButton() && interaction.customId === 'take_ticket') {
             await interaction.deferUpdate();
             const staffMember = interaction.user;
@@ -22,15 +22,15 @@ module.exports = {
             return;
         }
 
-        // 2. Selezione ruolo Candidatura dal menu a tendina nel ticket
+        // 2. Selezione ruolo Candidatura dal menu a tendina interno al ticket
         if (interaction.isStringSelectMenu() && interaction.customId === 'candidature_role_menu') {
-            await interaction.deferUpdate(); // Aggiorna subito l'interazione per evitare errori di timeout
+            await interaction.deferUpdate();
             
             const selectedRole = interaction.values[0];
             const roleNames = {
                 cand_helper: 'Helper',
                 cand_mod: 'Mod',
-                grafico: 'Grafico',
+                cand_grafico: 'Grafico',
                 cand_smm: 'Social Media Manager',
                 cand_cc: 'Customer Care'
             };
@@ -39,14 +39,13 @@ module.exports = {
             const message = interaction.message;
             const oldEmbed = message.embeds[0];
 
-            // Aggiorniamo l'embed aggiungendo il ruolo scelto in modo visibile
             const updatedEmbed = EmbedBuilder.from(oldEmbed)
                 .setDescription(
                     oldEmbed.description + 
                     `\n\n📌 **Ruolo selezionato:** \`${chosenRoleName}\``
                 );
 
-            // Manteniamo solo i bottoni ("Prendi in Carica" e "Chiudi Ticket") eliminando il menu a tendina
+            // Mantiene solo i bottoni e rimuove il menu a tendina della selezione
             await message.edit({ 
                 embeds: [updatedEmbed], 
                 components: message.components.slice(0, 1) 
@@ -54,22 +53,22 @@ module.exports = {
             return;
         }
 
-        // 3. Pulsante "Chiudi Ticket"
+        // 3. Pulsante "Chiudi Ticket" (Rosso)
         if (interaction.isButton() && interaction.customId === 'close_ticket') {
             await interaction.reply({ content: '🔒 Chiusura del ticket in corso...', ephemeral: true });
             const channel = interaction.channel;
             const guild = interaction.guild;
 
             try {
-                // Sposta il canale nella categoria archivio (se impostata)
+                // Sposta il canale nella categoria archivio
                 if (ARCHIVE_CATEGORY_ID && ARCHIVE_CATEGORY_ID !== 'METTI_QUI_ID_CATEGORIA_ARCHIVIO') {
                     await channel.setParent(ARCHIVE_CATEGORY_ID).catch(() => {});
                 }
 
-                // Rimuovi i permessi di scrittura all'utente e blocca il canale
+                // Blocca la scrittura nel canale
                 await channel.permissionOverwrites.edit(guild.id, { SendMessages: false }).catch(() => {});
 
-                // Generazione del resoconto (Transcript ordinato)
+                // Genera il resoconto (Transcript)
                 const messages = await channel.messages.fetch({ limit: 100 });
                 const transcriptContent = messages.reverse().map(m => `[${m.author.tag}]: ${m.content}`).join('\n');
 
@@ -87,7 +86,7 @@ module.exports = {
                     }
                 }
 
-                // Elimina il canale del ticket dopo 5 secondi
+                // Elimina il canale dopo 5 secondi
                 setTimeout(async () => {
                     await channel.delete().catch(() => {});
                 }, 5000);
