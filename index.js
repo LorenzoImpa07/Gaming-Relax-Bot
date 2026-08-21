@@ -1,4 +1,4 @@
-const { Client, GatewayIntentBits, Partials, REST, Routes, SlashCommandBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder, ChannelSelectMenuBuilder, ChannelType, EmbedBuilder, AttachmentBuilder, StringSelectMenuBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const { Client, GatewayIntentBits, Partials, REST, Routes, SlashCommandBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder, ChannelSelectMenuBuilder, RoleSelectMenuBuilder, ChannelType, EmbedBuilder, AttachmentBuilder, StringSelectMenuBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const fs = require('fs');
 
 const client = new Client({
@@ -18,9 +18,10 @@ const guildMemberAdd = require('./events/guildMemberAdd');
 const setupCommand = require('./commands/setup-ticket');
 const moderation = require('./events/moderation');
 
-// Mappe temporanee per memorizzare i dati dei pannelli e delle recensioni
+// Mappe temporanee per memorizzare i dati dei pannelli, dei giveaway e dei reaction roles
 const panelSetupCache = new Map();
 const giveawaySetupCache = new Map();
+const reactionSetupCache = new Map(); // Cache per il setup dei reaction roles
 global.clientReviewCache = new Map(); // Cache globale per le recensioni dei ticket
 
 // -------------------------------------------------------------
@@ -131,7 +132,6 @@ client.on('interactionCreate', async interaction => {
         // Pulisce la cache per questo utente
         clientReviewCache.delete(interaction.user.id);
 
-        // Disattiva il pannello in DM modificando il messaggio originale e rendendo il tasto grigio (Secondary)
         try {
             const selectStarsDisabled = new StringSelectMenuBuilder()
                 .setCustomId('review_stars_select')
@@ -153,19 +153,60 @@ client.on('interactionCreate', async interaction => {
                     new ActionRowBuilder().addComponents(disabledButton)
                 ]
             });
-        } catch (e) {
-            // Gestione silenziosa se il messaggio in DM non è modificabile
-        }
+        } catch (e) {}
 
         await interaction.editReply({ content: '🎉 La tua recensione con il commento sulla gestione è stata pubblicata con successo! Grazie.' });
         return;
     }
 
+    // -------------------------------------------------------------
+    // GESTIONE REACTION ROLES DINAMICI (Stile Carl-bot - Utente finale)
+    // -------------------------------------------------------------
+    if (interaction.isStringSelectMenu() && interaction.customId === 'rr_dynamic_menu') {
+        await interaction.deferReply({ ephemeral: true });
+
+        const member = interaction.member;
+        const selectedValues = interaction.values; 
+        const allMenuOptions = interaction.message.components[0].components[0].options;
+        
+        const added = [];
+        const removed = [];
+
+        try {
+            for (const opt of allMenuOptions) {
+                const roleId = opt.value.replace('rr_role_', '');
+                const role = interaction.guild.roles.cache.get(roleId);
+                if (!role) continue;
+
+                const hasRole = member.roles.cache.has(roleId);
+                const isSelected = selectedValues.includes(opt.value);
+
+                if (isSelected && !hasRole) {
+                    await member.roles.add(roleId);
+                    added.push(role.name);
+                } else if (!isSelected && hasRole) {
+                    await member.roles.remove(roleId);
+                    removed.push(role.name);
+                }
+            }
+
+            let msg = '✅ I tuoi ruoli sono stati aggiornati!';
+            if (added.length > 0) msg += `\n➕ Aggiunti: **${added.join(', ')}**`;
+            if (removed.length > 0) msg += `\n➖ Rimossi: **${removed.join(', ')}**`;
+            if (added.length === 0 && removed.length === 0) msg = '🔄 Nessuna modifica effettuata.';
+
+            await interaction.editReply({ content: msg });
+        } catch (error) {
+            console.error('Errore gestione reaction roles dinamici:', error);
+            await interaction.editReply({ content: '❌ Errore durante l\'aggiornamento dei ruoli. Verifica la gerarchia dei ruoli del bot.' });
+        }
+        return;
+    }
+
     // 1. Gestione dei menu a tendina o bottoni dentro ai ticket
     if (interaction.isButton() || (interaction.isStringSelectMenu() && interaction.customId !== 'ticket_main_menu' && interaction.customId !== 'select_panel_channel' && interaction.customId !== 'select_regolamento' && interaction.customId !== 'select_giveaway_channel')) {
-        // Escludiamo i bottoni del giveaway dalla gestione ticket
         if (interaction.isButton() && (interaction.customId === 'join_giveaway' || interaction.customId === 'show_participants')) {
-            // Gestito più in basso
+            // Gestito nei giveaway
         } else {
             await ticketButtons.execute(interaction);
             return;
@@ -247,7 +288,6 @@ client.on('interactionCreate', async interaction => {
     if (interaction.isChatInputCommand()) {
         const commandName = interaction.commandName;
 
-        // Gestione comandi di moderazione
         const modCommands = ['warn', 'mute', 'timeout', 'kick', 'ban', 'unban', 'userinfo', 'purge'];
         if (modCommands.includes(commandName)) {
             await moderation.execute(interaction);
@@ -260,6 +300,32 @@ client.on('interactionCreate', async interaction => {
         else if (commandName === 'setup-giveaway') {
             const setupGw = require('./commands/setup-giveaway');
             await setupGw.execute(interaction);
+        }
+        else if (commandName === 'setup-reaction-roles') {
+            const modal = new ModalBuilder()
+                .setCustomId('rr_modal_setup')
+                .setTitle('⚙️ Configurazione Reaction Roles');
+
+            const titleInput = new TextInputBuilder()
+                .setCustomId('rr_title')
+                .setLabel('Titolo del Pannello')
+                .setStyle(TextInputStyle.Short)
+                .setPlaceholder('Es: 🎭 Scegli i tuoi ruoli')
+                .setRequired(true);
+
+            const descInput = new TextInputBuilder()
+                .setCustomId('rr_desc')
+                .setLabel('Descrizione del Pannello')
+                .setStyle(TextInputStyle.Paragraph)
+                .setPlaceholder('Es: Seleziona i ruoli dal menu sottostante.')
+                .setRequired(true);
+
+            modal.addComponents(
+                new ActionRowBuilder().addComponents(titleInput),
+                new ActionRowBuilder().addComponents(descInput)
+            );
+
+            await interaction.showModal(modal);
         }
         else if (commandName === 'annunci') {
             const modal = new ModalBuilder()
@@ -313,9 +379,27 @@ client.on('interactionCreate', async interaction => {
         }
     }
 
-    // 5. Gestione Invio Modale (Annunci & Giveaway)
+    // 5. Gestione Invio Modale (Annunci, Giveaway & Reaction Roles)
     else if (interaction.isModalSubmit()) {
-        if (interaction.customId === 'setup_panel_modal_annunci') {
+        if (interaction.customId === 'rr_modal_setup') {
+            const title = interaction.fields.getTextInputValue('rr_title');
+            const description = interaction.fields.getTextInputValue('rr_desc');
+
+            reactionSetupCache.set(interaction.user.id, { title, description });
+
+            const roleSelect = new RoleSelectMenuBuilder()
+                .setCustomId('rr_select_roles')
+                .setPlaceholder('🏷️ Seleziona i ruoli da inserire nel pannello')
+                .setMinValues(1)
+                .setMaxValues(10);
+
+            await interaction.reply({
+                content: '✅ Testi salvati!\n📍 **Adesso seleziona i ruoli** che desideri includere in questo pannello di reaction roles:',
+                components: [new ActionRowBuilder().addComponents(roleSelect)],
+                ephemeral: true
+            });
+        }
+        else if (interaction.customId === 'setup_panel_modal_annunci') {
             const title = interaction.fields.getTextInputValue('panel_title');
             const messageText = interaction.fields.getTextInputValue('panel_message');
 
@@ -372,9 +456,83 @@ client.on('interactionCreate', async interaction => {
         }
     }
 
-    // 6. Selezione del Canale (Annunci o Giveaway)
+    // 6. Selezione del Canale o dei Ruoli (Setup guidati)
+    else if (interaction.isRoleSelectMenu() && interaction.customId === 'rr_select_roles') {
+        const setupData = reactionSetupCache.get(interaction.user.id);
+        if (!setupData) {
+            return interaction.reply({ content: '❌ Sessione scaduta. Riavvia il comando `/setup-reaction-roles`.', ephemeral: true });
+        }
+
+        setupData.roleIds = interaction.values;
+        reactionSetupCache.set(interaction.user.id, setupData);
+
+        const channelSelect = new ChannelSelectMenuBuilder()
+            .setCustomId('rr_select_channel')
+            .setPlaceholder('📍 Seleziona il canale dove pubblicare il pannello')
+            .addChannelTypes(ChannelType.GuildText)
+            .setMinValues(1)
+            .setMaxValues(1);
+
+        await interaction.update({
+            content: '✅ Ruoli salvati con successo!\n📍 **Adesso seleziona il canale** testuale in cui inviare definitivamente il pannello:',
+            components: [new ActionRowBuilder().addComponents(channelSelect)]
+        });
+        return;
+    }
     else if (interaction.isChannelSelectMenu()) {
-        if (interaction.customId === 'select_panel_channel') {
+        if (interaction.customId === 'rr_select_channel') {
+            const setupData = reactionSetupCache.get(interaction.user.id);
+            if (!setupData) {
+                return interaction.reply({ content: '❌ Sessione scaduta. Riavvia il comando.', ephemeral: true });
+            }
+
+            const targetChannelId = interaction.values[0];
+            const targetChannel = await interaction.guild.channels.fetch(targetChannelId).catch(() => null);
+
+            if (!targetChannel) {
+                return interaction.reply({ content: '❌ Canale non trovato o non valido.', ephemeral: true });
+            }
+
+            reactionSetupCache.delete(interaction.user.id);
+
+            const embed = new EmbedBuilder()
+                .setColor('#2b2d31')
+                .setTitle(setupData.title)
+                .setDescription(setupData.description)
+                .setFooter({ text: 'Gaming Relax • Sistema Reaction Roles' });
+
+            const options = [];
+            for (const roleId of setupData.roleIds) {
+                const role = interaction.guild.roles.cache.get(roleId);
+                if (role) {
+                    options.push({
+                        label: role.name,
+                        description: `Clicca per ottenere o rimuovere il ruolo ${role.name}`,
+                        value: `rr_role_${role.id}`,
+                        emoji: '📌'
+                    });
+                }
+            }
+
+            const selectMenu = new StringSelectMenuBuilder()
+                .setCustomId('rr_dynamic_menu')
+                .setPlaceholder('🏷️ Clicca qui per gestire i tuoi ruoli...')
+                .setMinValues(0)
+                .setMaxValues(options.length)
+                .addOptions(options);
+
+            await targetChannel.send({
+                embeds: [embed],
+                components: [new ActionRowBuilder().addComponents(selectMenu)]
+            });
+
+            await interaction.update({
+                content: `✅ Pannello Reaction Roles creato e pubblicato con successo in <#${targetChannelId}>!`,
+                components: []
+            });
+            return;
+        }
+        else if (interaction.customId === 'select_panel_channel') {
             const data = panelSetupCache.get(interaction.user.id);
             if (!data) {
                 return interaction.reply({ content: '❌ Dati scaduti o non trovati. Riprova a digitare il comando.', ephemeral: true });
@@ -442,10 +600,10 @@ client.on('interactionCreate', async interaction => {
                 .setColor('#5865F2')
                 .setTitle('🎉 GIVEAWAY - GAMING RELAX 🎉')
                 .setDescription(`${data.customDesc}\n\n` +
-                              `🎁 **Premio:** ${data.prize}\n` +
-                              `👑 **Vincitori:** ${data.winnersCount}\n` +
-                              `⏳ **Termina tra:** <t:${timestampUnix}:R>\n` +
-                              `👥 **Partecipanti:** 0`)
+                            `🎁 **Premio:** ${data.prize}\n` +
+                            `👑 **Vincitori:** ${data.winnersCount}\n` +
+                            `⏳ **Termina tra:** <t:${timestampUnix}:R>\n` +
+                            `👥 **Partecipanti:** 0`)
                 .setFooter({ text: `Ospitato da ${interaction.user.tag}` })
                 .setTimestamp();
 
@@ -564,36 +722,20 @@ client.once('ready', async () => {
         body: [
             new SlashCommandBuilder().setName('setup-ticket').setDescription('Invia il pannello dei ticket'),
             new SlashCommandBuilder().setName('setup-giveaway').setDescription('Crea un pannello interattivo per configurare un giveaway'),
+            new SlashCommandBuilder().setName('setup-reaction-roles').setDescription('Crea un pannello di reaction roles personalizzato in stile Carl-bot'),
             new SlashCommandBuilder().setName('annunci').setDescription('Crea e invia un pannello di annunci personalizzato'),
             new SlashCommandBuilder().setName('regolamento').setDescription('Invia il pannello fisso del regolamento nel canale corrente'),
             new SlashCommandBuilder().setName('purge').setDescription('Elimina messaggi in massa').addIntegerOption(o => o.setName('quantità').setDescription('Numero di messaggi (1-100)').setRequired(true)),
             new SlashCommandBuilder().setName('userinfo').setDescription('Visualizza le informazioni di un utente').addUserOption(o => o.setName('utente').setDescription('Utente da analizzare').setRequired(true)),
-            new SlashCommandBuilder().setName('warn').setDescription('Avverti un utente').addUserOption(o => o.setName('utente').setDescription('Utente da avvertire').setRequired(true)).addStringOption(o => o.setName('motivo').setDescription('Motivo del warn')),
-            new SlashCommandBuilder().setName('mute').setDescription('Muta un utente tramite timeout')
-                .addUserOption(o => o.setName('utente').setDescription('Utente da mutare').setRequired(true))
-                .addIntegerOption(o => o.setName('quantità').setDescription('Valore numerico del tempo').setRequired(true))
-                .addStringOption(o => o.setName('unità').setDescription('Unità di misura del tempo').setRequired(true)
-                    .addChoices(
-                        { name: 'Secondi', value: 'seconds' },
-                        { name: 'Minuti', value: 'minutes' },
-                        { name: 'Ore', value: 'hours' }
-                    ))
-                .addStringOption(o => o.setName('motivo').setDescription('Motivo del mute')),
-            new SlashCommandBuilder().setName('timeout').setDescription('Muta un utente tramite timeout')
-                .addUserOption(o => o.setName('utente').setDescription('Utente da mutare').setRequired(true))
-                .addIntegerOption(o => o.setName('quantità').setDescription('Valore numerico del tempo').setRequired(true))
-                .addStringOption(o => o.setName('unità').setDescription('Unità di misura del tempo').setRequired(true)
-                    .addChoices(
-                        { name: 'Secondi', value: 'seconds' },
-                        { name: 'Minuti', value: 'minutes' },
-                        { name: 'Ore', value: 'hours' }
-                    ))
-                .addStringOption(o => o.setName('motivo').setDescription('Motivo del timeout')),
-            new SlashCommandBuilder().setName('kick').setDescription('Espelli un utente').addUserOption(o => o.setName('utente').setDescription('Utente da espellere').setRequired(true)).addStringOption(o => o.setName('motivo').setDescription('Motivo del kick')),
-            new SlashCommandBuilder().setName('ban').setDescription('Banna permanentemente un utente').addUserOption(o => o.setName('utente').setDescription('Utente da bannare').setRequired(true)).addStringOption(o => o.setName('motivo').setDescription('Motivo del ban')),
-            new SlashCommandBuilder().setName('unban').setDescription('Sbanna un utente tramite il suo ID').addStringOption(o => o.setName('id').setDescription('ID Discord dell\'utente').setRequired(true)).addStringOption(o => o.setName('motivo').setDescription('Motivo dello sbannamento'))
+            new SlashCommandBuilder().setName('warn').setDescription('Avvisa un utente').addUserOption(o => o.setName('utente').setDescription('Utente').setRequired(true)).addStringOption(o => o.setName('motivo').setDescription('Motivo').setRequired(true)),
+            new SlashCommandBuilder().setName('mute').setDescription('Muta un utente').addUserOption(o => o.setName('utente').setDescription('Utente').setRequired(true)),
+            new SlashCommandBuilder().setName('timeout').setDescription('Metti in timeout un utente').addUserOption(o => o.setName('utente').setDescription('Utente').setRequired(true)).addIntegerOption(o => o.setName('minuti').setDescription('Minuti').setRequired(true)),
+            new SlashCommandBuilder().setName('kick').setDescription('Espelli un utente').addUserOption(o => o.setName('utente').setDescription('Utente').setRequired(true)),
+            new SlashCommandBuilder().setName('ban').setDescription(' banna un utente').addUserOption(o => o.setName('utente').setDescription('Utente').setRequired(true)),
+            new SlashCommandBuilder().setName('unban').setDescription(' sbanna un utente').addStringOption(o => o.setName('userid').setDescription('ID utente').setRequired(true))
         ]
     });
+    console.log('Comandi Slash registrati con successo!');
 });
 
 client.login(process.env.DISCORD_TOKEN);
