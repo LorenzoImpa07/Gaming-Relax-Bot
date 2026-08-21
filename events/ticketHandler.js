@@ -40,7 +40,7 @@ module.exports = {
                 .setTitle(`🎫 Ticket: ${ticketType}`)
                 .setDescription(`Benvenuto <@${member.id}>!\n\nHai aperto un ticket per: **${ticketType}**.\nDescrivi il tuo problema o la tua richiesta qui sotto: lo Staff ti risponderà il prima possibile.\n\n👤 **Preso in carica da:** *Nessuno*`);
 
-            // Bottoni: Chiudi (Rosso) + Prendi in Carica (Verde)
+            // Bottoni: Prendi in Carica (Verde) + Chiudi Ticket (Rosso)
             const actionRow = new ActionRowBuilder().addComponents(
                 new ButtonBuilder()
                     .setCustomId('take_ticket')
@@ -56,7 +56,7 @@ module.exports = {
 
             const componentsArray = [actionRow];
 
-            // SE è un ticket Candidatura, aggiungiamo il menu a tendina specifico sotto
+            // Se è un ticket Candidatura, aggiunge il menu a tendina per i ruoli
             if (val === 'candidature') {
                 const roleMenu = new ActionRowBuilder().addComponents(
                     new StringSelectMenuBuilder()
