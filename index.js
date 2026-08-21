@@ -13,8 +13,16 @@ const client = new Client({
 
 // Import handlers & commands
 const ticketHandler = require('./events/ticketHandler');
-const ticketButtons = require('./events/ticketButtons'); // <-- Aggiunto l'import
+const ticketButtons = require('./events/ticketButtons');
+const guildMemberAdd = require('./events/guildMemberAdd'); // <-- Import del sistema di benvenuto
 const setupCommand = require('./commands/setup-ticket');
+
+// -------------------------------------------------------------
+// GESTIONE EVENTO INGRESSO UTENTE (Benvenuto & Ruolo automatico)
+// -------------------------------------------------------------
+client.on('guildMemberAdd', async member => {
+    await guildMemberAdd.execute(member);
+});
 
 client.on('interactionCreate', async interaction => {
     // 1. Gestione dei menu a tendina o bottoni dentro ai ticket (Prendi in carica, Chiudi, Selezione Candidatura)
