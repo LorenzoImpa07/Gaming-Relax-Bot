@@ -153,7 +153,7 @@ client.on('interactionCreate', async interaction => {
                 .setColor('#2b2d31')
                 .setTitle('📖 Centro Regolamento & Informazioni — Gaming Relax')
                 .setDescription('Benvenuto nel centro regolamenti ufficiale di **Gaming Relax**.\n\nUsa il menu a tendina sottostante per visualizzare le regole relative alla community, allo store o alle personalizzazioni dei prodotti.')
-                .setFooter({ text: 'Gaming Relax | Documentazione Ufficiale' });
+                .setFooter({ text: 'Gaming Relax | Regolamento Ufficiale' });
 
             await interaction.channel.send({
                 embeds: [embed],
