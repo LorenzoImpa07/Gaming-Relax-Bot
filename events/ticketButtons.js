@@ -1,4 +1,4 @@
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, PermissionFlagsBits } = require('discord.js');
 
 // ID configurati per archivio e transcript
 const ARCHIVE_CATEGORY_ID = '1540379857064558622';
@@ -6,7 +6,6 @@ const TRANSCRIPT_CHANNEL_ID = '1540380023930748969';
 
 module.exports = {
     async execute(interaction) {
-        // Se non è né un bottone né un menu a tendina, esci
         if (!interaction.isButton() && !interaction.isStringSelectMenu()) return;
 
         // -------------------------------------------------------------
@@ -63,11 +62,11 @@ module.exports = {
         }
 
         // -------------------------------------------------------------
-        // 3. PULSANTE "CHIUDI TICKET" (Rosso) & RESOCONTO PROFESSIONALE
+        // 3. PULSANTE "CHIUDI TICKET" (Rosso) & ARCHIVIAZIONE SICURA
         // -------------------------------------------------------------
         if (interaction.isButton() && interaction.customId === 'close_ticket') {
             await interaction.reply({ 
-                content: '🔒 Chiusura del ticket in corso e generazione del resoconto...', 
+                content: '🔒 Chiusura del ticket in corso: il canale è stato archiviato e reso accessibile solo allo Staff.', 
                 flags: [MessageFlags.Ephemeral] 
             });
 
@@ -79,11 +78,11 @@ module.exports = {
                 const fetchedMessages = await channel.messages.fetch({ limit: 100 });
                 const messageList = Array.from(fetchedMessages.values()).reverse();
 
-                // Trova il messaggio iniziale del bot nel ticket
+                // Trova il messaggio iniziale del bot nel ticket per estrarre l'utente che lo ha aperto
                 const firstMsg = messageList.find(m => m.author.id === interaction.client.user.id && m.embeds.length > 0);
                 const welcomeEmbed = firstMsg ? firstMsg.embeds[0] : null;
 
-                // Variabili di estrazione dati
+                let ticketOpenerId = null;
                 let ticketOpener = 'Sconosciuto';
                 let takenBy = 'Nessuno';
                 let roleSelected = null;
@@ -91,7 +90,10 @@ module.exports = {
 
                 if (firstMsg && firstMsg.content) {
                     const matchUser = firstMsg.content.match(/<@!?(\d+)>/);
-                    if (matchUser) ticketOpener = `<@${matchUser[1]}>`;
+                    if (matchUser) {
+                        ticketOpenerId = matchUser[1];
+                        ticketOpener = `<@${ticketOpenerId}>`;
+                    }
                 }
 
                 if (welcomeEmbed) {
@@ -101,11 +103,9 @@ module.exports = {
 
                     const desc = welcomeEmbed.description || '';
                     
-                    // Estrae chi ha preso in carico il ticket
                     const matchTaken = desc.match(/Preso in carica da:\s*(<@!?\d+>)/i);
                     if (matchTaken) takenBy = matchTaken[1];
 
-                    // Estrae il ruolo della candidatura se presente
                     const matchRole = desc.match(/Ruolo selezionato:\s*`([^`]+)`/i);
                     if (matchRole) roleSelected = matchRole[1];
                 }
@@ -122,8 +122,8 @@ module.exports = {
                 // Costruzione del Pannello Embed di Resoconto Professionale
                 const transcriptEmbed = new EmbedBuilder()
                     .setColor('#8A2BE2')
-                    .setTitle(`📄 RESOCONTO TICKET: #${channel.name}`)
-                    .setDescription('```fix\nIl seguente ticket è stato chiuso ed archiviato con successo.\n```')
+                    .setTitle(`📄 RESOCONTO TICKET ARCHIVIATO: #${channel.name}`)
+                    .setDescription('```fix\nIl seguente ticket è stato chiuso, protetto e spostato nell\'archivio.\n```')
                     .addFields(
                         { name: '👤 Aperto da', value: ticketOpener, inline: true },
                         { name: '🔒 Chiuso da', value: `<@${interaction.user.id}>`, inline: true },
@@ -140,7 +140,7 @@ module.exports = {
                     .setFooter({ text: 'Gaming Relax • Sistema Gestione Ticket', iconURL: guild.iconURL() || null })
                     .setTimestamp();
 
-                // Invia il pannello nel canale transcript configurato
+                // 1. Invia il transcript nel canale designato
                 if (TRANSCRIPT_CHANNEL_ID) {
                     const transcriptChannel = guild.channels.cache.get(TRANSCRIPT_CHANNEL_ID);
                     if (transcriptChannel) {
@@ -148,21 +148,28 @@ module.exports = {
                     }
                 }
 
-                // Sposta il canale nella categoria archivio
+                // 2. Sposta il canale nella categoria archivio
                 if (ARCHIVE_CATEGORY_ID) {
                     await channel.setParent(ARCHIVE_CATEGORY_ID).catch(() => {});
                 }
 
-                // Toglie i permessi di scrittura nel canale
-                await channel.permissionOverwrites.edit(guild.id, { SendMessages: false }).catch(() => {});
+                // 3. Rimuovi COMPLETAMENTE la visione e la scrittura all'utente che ha aperto il ticket
+                if (ticketOpenerId) {
+                    await channel.permissionOverwrites.edit(ticketOpenerId, { 
+                        ViewChannel: false, 
+                        SendMessages: false 
+                    }).catch(() => {});
+                }
 
-                // Elimina automaticamente il canale dopo 5 secondi
-                setTimeout(async () => {
-                    await channel.delete().catch(() => {});
-                }, 5000);
+                // 4. Rimuovi i bottoni di gestione dal pannello nel ticket
+                const lastMessages = await channel.messages.fetch({ limit: 10 });
+                const panelMsg = lastMessages.find(m => m.author.id === interaction.client.user.id && m.components.length > 0);
+                if (panelMsg) {
+                    await panelMsg.edit({ components: [] }).catch(() => {});
+                }
 
             } catch (error) {
-                console.error('Errore durante la chiusura del ticket:', error);
+                console.error('Errore durante la chiusura e archiviazione del ticket:', error);
             }
         }
     }
