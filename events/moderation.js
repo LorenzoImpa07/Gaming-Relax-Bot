@@ -5,7 +5,7 @@ module.exports = {
         const action = interaction.commandName;
         const embed = new EmbedBuilder().setColor('#2b2d31').setTimestamp();
 
-        // 1. Comando UserInfo (non richiede permessi di moderazione elevati, ma è utile)
+        // 1. Comando UserInfo
         if (action === 'userinfo') {
             const target = interaction.options.getMember('utente');
             if (!target) return interaction.reply({ content: '❌ Utente non trovato nel server.', ephemeral: true });
@@ -37,7 +37,7 @@ module.exports = {
             }
         }
 
-        // 3. Comando Unban (funziona tramite ID, l'utente non è nel server)
+        // 3. Comando Unban (tramite ID)
         if (action === 'unban') {
             const userId = interaction.options.getString('id');
             const reason = interaction.options.getString('motivo') || 'Nessun motivo specificato';
@@ -50,12 +50,95 @@ module.exports = {
             }
         }
 
-        // Gestione comandi che richiedono un utente nel server
+        // Gestione comandi con utente nel server
         const target = interaction.options.getMember('utente');
         const reason = interaction.options.getString('motivo') || 'Nessun motivo specificato';
 
         if (!target) {
             return interaction.reply({ content: '❌ Utente non trovato o non valido.', ephemeral: true });
+        }
+
+        // Creazione del pannello embed per il DM all'utente
+        const dmEmbed = new EmbedBuilder()
+            .setColor('#2b2d31')
+            .setTimestamp()
+            .setFooter({ text: `${interaction.guild.name} | Sistema di Moderazione` });
+
+        let actionTitle = '';
+        let actionDesc = '';
+
+        switch(action) {
+            case 'warn':
+                actionTitle = '⚠️ Sei stato avvertito';
+                actionDesc = `Hai ricevuto un avvertimento nel server **${interaction.guild.name}**.`;
+                dmEmbed.addFields(
+                    { name: '📌 Sanzione', value: 'Avvertimento (Warn)', inline: true },
+                    { name: '🛡️ Moderatore', value: interaction.user.tag, inline: true },
+                    { name: '📝 Motivo', value: reason }
+                );
+                break;
+
+            case 'mute':
+            case 'timeout':
+                const value = interaction.options.getInteger('quantità');
+                const unit = interaction.options.getString('unità');
+                
+                let durationMs = 0;
+                let unitText = '';
+
+                if (unit === 'seconds') {
+                    durationMs = value * 1000;
+                    unitText = `${value} secondi`;
+                } else if (unit === 'minutes') {
+                    durationMs = value * 60 * 1000;
+                    unitText = `${value} minuti`;
+                } else if (unit === 'hours') {
+                    durationMs = value * 60 * 60 * 1000;
+                    unitText = `${value} ore`;
+                }
+
+                actionTitle = '🔇 Sei stato messo in Timeout';
+                actionDesc = `Sei stato mutato temporaneamente nel server **${interaction.guild.name}**.`;
+                dmEmbed.addFields(
+                    { name: '📌 Sanzione', value: `Timeout (${unitText})`, inline: true },
+                    { name: '🛡️ Moderatore', value: interaction.user.tag, inline: true },
+                    { name: '📝 Motivo', value: reason }
+                );
+                
+                // Salviamo durationMs e unitText per usarli dopo
+                dmEmbed.data.durationMs = durationMs;
+                dmEmbed.data.unitText = unitText;
+                break;
+
+            case 'kick':
+                actionTitle = '🚫 Sei stato espulso';
+                actionDesc = `Sei stato espulso dal server **${interaction.guild.name}**.`;
+                dmEmbed.addFields(
+                    { name: '📌 Sanzione', value: 'Espulsione (Kick)', inline: true },
+                    { name: '🛡️ Moderatore', value: interaction.user.tag, inline: true },
+                    { name: '📝 Motivo', value: reason }
+                );
+                break;
+
+            case 'ban':
+                actionTitle = '🔨 Sei stato bannato';
+                actionDesc = `Sei stato bannato permanentemente dal server **${interaction.guild.name}**.`;
+                dmEmbed.addFields(
+                    { name: '📌 Sanzione', value: 'Ban Permanente', inline: true },
+                    { name: '🛡️ Moderatore', value: interaction.user.tag, inline: true },
+                    { name: '📝 Motivo', value: reason }
+                );
+                break;
+        }
+
+        dmEmbed.setTitle(actionTitle).setDescription(actionDesc);
+
+        // Tentativo di invio del DM prima di applicare sanzioni gravi (kick/ban)
+        let dmSent = true;
+        try {
+            await target.send({ embeds: [dmEmbed] });
+        } catch (e) {
+            dmSent = false; // L'utente potrebbe avere i DM chiusi o il bot bloccato
         }
 
         try {
@@ -65,25 +148,8 @@ module.exports = {
                     break;
                 case 'mute':
                 case 'timeout':
-                    const value = interaction.options.getInteger('quantità');
-                    const unit = interaction.options.getString('unità');
-                    
-                    let durationMs = 0;
-                    let unitText = '';
-
-                    if (unit === 'seconds') {
-                        durationMs = value * 1000;
-                        unitText = `${value} secondi`;
-                    } else if (unit === 'minutes') {
-                        durationMs = value * 60 * 1000;
-                        unitText = `${value} minuti`;
-                    } else if (unit === 'hours') {
-                        durationMs = value * 60 * 60 * 1000;
-                        unitText = `${value} ore`;
-                    }
-
-                    await target.timeout(durationMs, reason);
-                    embed.setTitle('🔇 Timeout / Mute').setDescription(`${target} è stato messo in timeout per **${unitText}**.\n**Motivo:** ${reason}`);
+                    await target.timeout(dmEmbed.data.durationMs, reason);
+                    embed.setTitle('🔇 Timeout / Mute').setDescription(`${target} è stato messo in timeout per **${dmEmbed.data.unitText}**.\n**Motivo:** ${reason}`);
                     break;
                 case 'kick':
                     await target.kick(reason);
@@ -94,6 +160,11 @@ module.exports = {
                     embed.setTitle('🔨 Ban').setDescription(`${target.user.tag} è stato bannato permanentemente.\n**Motivo:** ${reason}`);
                     break;
             }
+
+            if (!dmSent) {
+                embed.addFields({ name: '⚠️ Nota', value: 'Non è stato possibile inviare un messaggio privato all\'utente (potrebbe avere i DM chiusi).' });
+            }
+
             await interaction.reply({ embeds: [embed] });
         } catch (err) {
             console.error(err);
