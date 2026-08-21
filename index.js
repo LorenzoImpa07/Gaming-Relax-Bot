@@ -1,4 +1,4 @@
-const { Client, GatewayIntentBits, Partials, REST, Routes, SlashCommandBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder, ChannelSelectMenuBuilder, ChannelType, EmbedBuilder, AttachmentBuilder } = require('discord.js');
+const { Client, GatewayIntentBits, Partials, REST, Routes, SlashCommandBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder, ChannelSelectMenuBuilder, ChannelType, EmbedBuilder, AttachmentBuilder, StringSelectMenuBuilder } = require('discord.js');
 const fs = require('fs');
 
 const client = new Client({
@@ -17,7 +17,7 @@ const ticketButtons = require('./events/ticketButtons');
 const guildMemberAdd = require('./events/guildMemberAdd'); 
 const setupCommand = require('./commands/setup-ticket');
 
-// Mappa temporanea per memorizzare i dati dei pannelli (Annunci / Regolamento)
+// Mappa temporanea per memorizzare i dati dei pannelli (Annunci)
 const panelSetupCache = new Map();
 
 // -------------------------------------------------------------
@@ -29,8 +29,8 @@ client.on('guildMemberAdd', async member => {
 
 client.on('interactionCreate', async interaction => {
     
-    // 1. Gestione dei menu a tendina o bottoni dentro ai ticket
-    if (interaction.isButton() || (interaction.isStringSelectMenu() && interaction.customId !== 'ticket_main_menu' && interaction.customId !== 'select_panel_channel')) {
+    // 1. Gestione dei menu a tendina o bottoni dentro ai ticket (esclusi i menu regolamento e pannelli)
+    if (interaction.isButton() || (interaction.isStringSelectMenu() && interaction.customId !== 'ticket_main_menu' && interaction.customId !== 'select_panel_channel' && interaction.customId !== 'select_regolamento')) {
         await ticketButtons.execute(interaction);
         return;
     }
@@ -40,32 +40,95 @@ client.on('interactionCreate', async interaction => {
         await ticketHandler.execute(interaction);
         return;
     }
+
+    // 3. Gestione del menu a tendina del Regolamento interattivo
+    if (interaction.isStringSelectMenu() && interaction.customId === 'select_regolamento') {
+        const selected = interaction.values[0];
+
+        const ruleTexts = {
+            reg_gen: {
+                title: "🎮 REGOLAMENTO — GAMING RELAX",
+                desc: "Benvenuto su Gaming Relax.\nPer mantenere il server organizzato, sicuro e piacevole per tutti, ti chiediamo di rispettare le seguenti regole.\n\n" +
+                      "**1. Rispetto**\n• È obbligatorio rispettare tutti gli utenti, clienti e membri dello staff.\n• Sono vietati insulti, molestie, provocazioni e comportamenti discriminatori.\n• Non sono ammessi contenuti offensivi, razzisti, sessisti o discriminatori.\n\n" +
+                      "**2. Utilizzo dei canali**\n• Utilizza ogni canale esclusivamente per lo scopo indicato.\n• Evita spam, messaggi ripetuti e contenuti fuori tema.\n• Non utilizzare i canali di assistenza per conversazioni non pertinenti.\n\n" +
+                      "**3. Pubblicità e promozioni**\n• È vietato pubblicizzare prodotti, servizi, server Discord o social senza autorizzazione dello staff.\n• Non è consentito inviare pubblicità tramite messaggi privati agli utenti del server.\n\n" +
+                      "**4. Ordini e prodotti**\n• Prima di effettuare un ordine, assicurati di aver letto attentamente tutte le informazioni relative al prodotto.\n• Le specifiche delle tastiere custom devono essere confermate dal cliente prima della produzione.\n• Eventuali modifiche dopo la conferma dell'ordine potrebbero non essere possibili o potrebbero comportare costi aggiuntivi.\n• I tempi di produzione e spedizione possono variare in base al prodotto e alla disponibilità dei materiali.\n\n" +
+                      "**5. Pagamenti**\n• Effettua i pagamenti esclusivamente attraverso i metodi indicati dallo staff.\n• Non effettuare pagamenti a utenti che si spacciano per membri dello staff.\n• Gaming Relax non è responsabile per pagamenti effettuati al di fuori dei canali o metodi ufficialmente indicati.\n\n" +
+                      "**6. Assistenza e ticket**\n• Per problemi relativi agli ordini utilizza il sistema di ticket o il canale dedicato.\n• Fornisci tutte le informazioni necessarie per permettere allo staff di assisterti.\n• Non aprire più ticket per lo stesso problema.\n• Mantieni un comportamento educato durante l'assistenza."
+            },
+            reg_gen_part2: {
+                title: "🎮 REGOLAMENTO — GAMING RELAX (Parte 2)",
+                desc: "**7. Truffe e comportamenti sospetti**\n• Sono severamente vietate truffe, tentativi di frode e impersonificazione dello staff.\n• Segnala immediatamente allo staff eventuali utenti o comportamenti sospetti.\n• Non condividere password, codici di verifica o dati sensibili con nessuno.\n\n" +
+                      "**8. Contenuti vietati**\n• Non sono consentiti contenuti illegali, NSFW, violenti o comunque inappropriati.\n• È vietata la condivisione di malware, link sospetti o file potenzialmente dannosi.\n• Non condividere informazioni personali proprie o di altri utenti.\n\n" +
+                      "**9. Staff**\n• Le indicazioni dello staff devono essere rispettate.\n• In caso di problemi con una decisione dello staff, utilizza i canali appropriati per presentare un reclamo.\n• Non discutere pubblicamente provvedimenti o sanzioni.\n\n" +
+                      "**10. Sanzioni**\nIl mancato rispetto del regolamento può comportare, in base alla gravità del comportamento:\n⚠️ Avvertimento\n🔇 Timeout / mute\n🚫 Espulsione dal server\n🔨 Ban permanente\n*Lo staff si riserva il diritto di intervenire anche in caso di comportamenti non esplicitamente descritti nel regolamento.*" +
+                      "\n\n**11. Accettazione del regolamento**\nEntrando e partecipando al server Gaming Relax, accetti di rispettare questo regolamento. Grazie per far parte di Gaming Relax. 🎮⌨️"
+            },
+            reg_store: {
+                title: "🛒 REGOLAMENTO STORE — GAMING RELAX",
+                desc: "Le seguenti regole si applicano a tutti gli acquisti effettuati tramite Gaming Relax.\n\n" +
+                      "**1. Acquisti**\n• Prima di effettuare un acquisto, assicurati di aver letto attentamente la descrizione del prodotto.\n• Effettuando un ordine, il cliente dichiara di aver compreso e accettato le condizioni di vendita.\n• Non effettuare ordini se non sei sicuro di poter completare il pagamento.\n\n" +
+                      "**2. Pagamenti**\n• I pagamenti devono essere effettuati esclusivamente tramite i metodi indicati dallo staff.\n• Non effettuare pagamenti direttamente a utenti che non fanno parte dello staff autorizzato.\n• Gaming Relax non è responsabile per pagamenti effettuati tramite metodi non autorizzati.\n\n" +
+                      "**3. Prodotti Custom**\n• Le tastiere custom vengono realizzate secondo le specifiche concordate con il cliente.\n• Prima della produzione, il cliente dovrà confermare il progetto e le relative specifiche.\n• Una volta iniziata la produzione, eventuali modifiche potrebbero non essere più possibili.\n\n" +
+                      "**4. Tempi di produzione & Spedizioni**\n• I prodotti custom possono richiedere tempi di produzione superiori rispetto ai prodotti standard.\n• Il cliente è responsabile di fornire un indirizzo di spedizione corretto e completo.\n\n" +
+                      "**5. Annullamenti, rimborsi e problemi**\n• Le richieste di annullamento devono essere effettuate il prima possibile.\n• In caso di prodotto danneggiato o difettoso, contatta lo staff tramite ticket fornendo foto e video."
+            },
+            reg_custom: {
+                title: "🎨 ORDINI & PERSONALIZZAZIONI",
+                desc: "Regole e condizioni per le personalizzazioni e gli ordini su misura:\n\n" +
+                      "**1. Progettazione**\n• Ogni progetto viene realizzato sulla base delle richieste concordate con il cliente (colori, materiali, layout).\n• Gaming Relax si riserva la possibilità di rifiutare richieste non realizzabili.\n\n" +
+                      "**2. Approvazione del progetto**\n• Prima della produzione verrà mostrato al cliente il progetto o le specifiche concordate.\n• Dopo l'approvazione, il progetto verrà considerato definitivo.\n\n" +
+                      "**3. Modifiche**\n• Le modifiche devono essere richieste prima dell'approvazione definitiva; dopo l'inizio della produzione potrebbero non essere possibili e comportare costi extra.\n\n" +
+                      "**4. Design Gaming Relax**\n• I design originali creati da Gaming Relax rimangono di proprietà del brand. È vietata la riproduzione o vendita non autorizzata.\n\n" +
+                      "**5. Comunicazioni & Accettazione**\n• Per qualsiasi dubbio relativo a un ordine, apri un ticket.\n• Effettuando un ordine, il cliente conferma di aver letto e accettato le regole dello Store."
+            }
+        };
+
+        const targetData = ruleTexts[selected];
+        const embed = new EmbedBuilder()
+            .setColor('#2b2d31')
+            .setTitle(targetData.title)
+            .setDescription(targetData.desc)
+            .setFooter({ text: 'Gaming Relax | Sistema Regolamenti' })
+            .setTimestamp();
+
+        // Se l'utente seleziona il regolamento generale, mandiamo 2 parti per via del limite dei caratteri di Discord
+        if (selected === 'reg_gen') {
+            const embed2 = new EmbedBuilder()
+                .setColor('#2b2d31')
+                .setTitle(ruleTexts.reg_gen_part2.title)
+                .setDescription(ruleTexts.reg_gen_part2.desc)
+                .setFooter({ text: 'Gaming Relax | Sistema Regolamenti (Parte 2)' });
+
+            await interaction.reply({ embeds: [embed, embed2], ephemeral: true });
+        } else {
+            await interaction.reply({ embeds: [embed], ephemeral: true });
+        }
+        return;
+    }
      
-    // 3. Command handling (Slash Commands: /setup-ticket, /annunci, /regolamento)
+    // 4. Command handling (Slash Commands)
     if (interaction.isChatInputCommand()) {
         if (interaction.commandName === 'setup-ticket') {
             await setupCommand.execute(interaction);
         } 
-        else if (interaction.commandName === 'annunci' || interaction.commandName === 'regolamento') {
-            const type = interaction.commandName;
-            const titleName = type === 'annunci' ? '📢 Crea Annuncio' : '📖 Crea Regolamento';
-
+        else if (interaction.commandName === 'annunci') {
             const modal = new ModalBuilder()
-                .setCustomId(`setup_panel_modal_${type}`)
-                .setTitle(titleName);
+                .setCustomId('setup_panel_modal_annunci')
+                .setTitle('📢 Crea Annuncio');
 
             const titleInput = new TextInputBuilder()
                 .setCustomId('panel_title')
                 .setLabel('Titolo del messaggio')
                 .setStyle(TextInputStyle.Short)
-                .setPlaceholder('Es: IMPORTANTE o Regolamento Ufficiale')
+                .setPlaceholder('Es: IMPORTANTE')
                 .setRequired(true);
 
             const messageInput = new TextInputBuilder()
                 .setCustomId('panel_message')
                 .setLabel('Testo / Contenuto')
                 .setStyle(TextInputStyle.Paragraph)
-                .setPlaceholder('Scrivi qui il testo del messaggio...')
+                .setPlaceholder('Scrivi qui il testo dell\'annuncio...')
                 .setRequired(true);
 
             modal.addComponents(
@@ -75,16 +138,39 @@ client.on('interactionCreate', async interaction => {
 
             await interaction.showModal(modal);
         }
+        else if (interaction.commandName === 'regolamento') {
+            // Crea il pannello fisso con il menu a tendina per il regolamento
+            const menu = new StringSelectMenuBuilder()
+                .setCustomId('select_regolamento')
+                .setPlaceholder('📜 Seleziona una sezione del regolamento...')
+                .addOptions([
+                    { label: '🎮 REGOLAMENTO — GAMING RELAX', value: 'reg_gen', description: 'Regole generali del server e della community' },
+                    { label: '🛒 REGOLAMENTO STORE — GAMING RELAX', value: 'reg_store', description: 'Condizioni di acquisto e pagamenti dello store' },
+                    { label: '🎨 ORDINI & PERSONALIZZAZIONI', value: 'reg_custom', description: 'Specifiche per tastiere custom e design' }
+                ]);
+
+            const embed = new EmbedBuilder()
+                .setColor('#2b2d31')
+                .setTitle('📖 Centro Regolamento & Informazioni — Gaming Relax')
+                .setDescription('Benvenuto nel centro regolamenti ufficiale di **Gaming Relax**.\n\nUsa il menu a tendina sottostante per visualizzare le regole relative alla community, allo store o alle personalizzazioni dei prodotti.')
+                .setFooter({ text: 'Gaming Relax | Documentazione Ufficiale' });
+
+            await interaction.channel.send({
+                embeds: [embed],
+                components: [new ActionRowBuilder().addComponents(menu)]
+            });
+
+            await interaction.reply({ content: '✅ Pannello del regolamento inviato con successo in questo canale!', ephemeral: true });
+        }
     }
 
-    // 4. Gestione Invio Modale (Annunci / Regolamento)
+    // 5. Gestione Invio Modale (Annunci)
     else if (interaction.isModalSubmit()) {
-        if (interaction.customId === 'setup_panel_modal_annunci' || interaction.customId === 'setup_panel_modal_regolamento') {
-            const type = interaction.customId.includes('annunci') ? 'annunci' : 'regolamento';
+        if (interaction.customId === 'setup_panel_modal_annunci') {
             const title = interaction.fields.getTextInputValue('panel_title');
             const messageText = interaction.fields.getTextInputValue('panel_message');
 
-            panelSetupCache.set(interaction.user.id, { type, title, messageText });
+            panelSetupCache.set(interaction.user.id, { type: 'annunci', title, messageText });
 
             const channelSelect = new ChannelSelectMenuBuilder()
                 .setCustomId('select_panel_channel')
@@ -94,14 +180,14 @@ client.on('interactionCreate', async interaction => {
                 .setMaxValues(1);
 
             await interaction.reply({
-                content: '✅ Dati salvati con successo!\n📍 **Adesso seleziona il canale** in cui desideri pubblicare questo pannello:',
+                content: '✅ Dati salvati con successo!\n📍 **Adesso seleziona il canale** in cui desideri pubblicare questo annuncio:',
                 components: [new ActionRowBuilder().addComponents(channelSelect)],
                 ephemeral: true
             });
         }
     }
 
-    // 5. Selezione del Canale per l'invio del Pannello con Immagini
+    // 6. Selezione del Canale per l'invio del Pannello Annunci con Immagini
     else if (interaction.isChannelSelectMenu()) {
         if (interaction.customId === 'select_panel_channel') {
             const data = panelSetupCache.get(interaction.user.id);
@@ -119,7 +205,6 @@ client.on('interactionCreate', async interaction => {
             panelSetupCache.delete(interaction.user.id);
 
             try {
-                // Utilizza i file locali presenti nella root del progetto: logo.png e benvenuto.jpg
                 const logo = new AttachmentBuilder('./logo.png', { name: 'logo.png' });
                 const banner = new AttachmentBuilder('./benvenuto.jpg', { name: 'benvenuto.jpg' });
 
@@ -127,9 +212,9 @@ client.on('interactionCreate', async interaction => {
                     .setColor('#2b2d31')
                     .setTitle(data.title)
                     .setDescription(data.messageText)
-                    .setThumbnail('attachment://logo.png') // Logo piccolo in alto a destra
-                    .setImage('attachment://benvenuto.jpg')   // Banner grande in basso
-                    .setFooter({ text: 'Gaming Relax | Gestione Custom' })
+                    .setThumbnail('attachment://logo.png')
+                    .setImage('attachment://benvenuto.jpg')
+                    .setFooter({ text: 'Gaming Relax | Annunci Ufficiali' })
                     .setTimestamp();
 
                 await targetChannel.send({
@@ -138,12 +223,12 @@ client.on('interactionCreate', async interaction => {
                 });
 
                 await interaction.update({
-                    content: `✅ Pannello **${data.type}** pubblicato con successo in <#${targetChannelId}>!`,
+                    content: `✅ Pannello **Annuncio** pubblicato con successo in <#${targetChannelId}>!`,
                     components: []
                 });
 
             } catch (err) {
-                console.error('Errore durante l invio del pannello:', err);
+                console.error('Errore durante l\'invio del pannello:', err);
                 await interaction.update({
                     content: '❌ Si è verificato un errore. Assicurati che `logo.png` e `benvenuto.jpg` siano presenti nella cartella principale.',
                     components: []
@@ -168,7 +253,7 @@ client.once('ready', async () => {
                 .setDescription('Crea e invia un pannello di annunci personalizzato'),
             new SlashCommandBuilder()
                 .setName('regolamento')
-                .setDescription('Crea e invia un pannello di regolamento personalizzato')
+                .setDescription('Invia il pannello fisso del regolamento nel canale corrente')
         ]
     });
 });
