@@ -8,9 +8,8 @@ module.exports = {
         await interaction.deferReply({ ephemeral: true });
 
         const { guild, member } = interaction;
-        const selectedValue = interaction.values[0]; // es. 'account', 'store', 'candidature', ecc.
-        
-        // Assegniamo un nome pulito basato sulla scelta
+        const selectedValue = interaction.values[0]; // 'account', 'store', 'candidature', 'partnership', 'discord', 'ordine'
+
         const categoryNames = {
             account: 'Account',
             store: 'Store',
@@ -24,7 +23,7 @@ module.exports = {
         const channelName = `ticket-${member.user.username}-${selectedValue}`.toLowerCase();
 
         try {
-            // Creazione del canale privato
+            // Creazione del canale privato visibile solo all'utente e allo staff
             const ticketChannel = await guild.channels.create({
                 name: channelName,
                 type: ChannelType.GuildText,
@@ -40,11 +39,13 @@ module.exports = {
                 ],
             });
 
-            // Embed di benvenuto dentro il canale del ticket
+            // Embed di benvenuto dentro il ticket
             const welcomeEmbed = new EmbedBuilder()
                 .setColor('#8A2BE2')
                 .setTitle(`🎫 Ticket: ${ticketType}`)
-                .setDescription(`Benvenuto <@${member.id}>!\n\nHai aperto un ticket per la categoria: **${ticketType}**.\nDescrivi il tuo problema o la tua richiesta qui sotto: lo Staff ti risponderà il prima possibile.`);
+                .setDescription(`Grazie per aver aperto un ticket!\n\n` +
+                    `📌 **Categoria:** \`${ticketType}\`\n\n` +
+                    `Descrivi dettagliatamente il tuo problema o la tua richiesta qui sotto. Lo Staff ti risponderà il prima possibile.`);
 
             // Bottone per chiudere il ticket
             const closeButton = new ActionRowBuilder().addComponents(
@@ -56,7 +57,7 @@ module.exports = {
             );
 
             await ticketChannel.send({ 
-                content: `<@${member.id}>`, 
+                content: `<@${member.id}> | Benvenuto nel tuo ticket!`, 
                 embeds: [welcomeEmbed], 
                 components: [closeButton] 
             });
@@ -64,8 +65,8 @@ module.exports = {
             await interaction.editReply({ content: `✅ Il tuo ticket è stato aperto con successo: ${ticketChannel}` });
 
         } catch (error) {
-            console.error('Errore nella creazione del ticket:', error);
-            await interaction.editReply({ content: '❌ Si è verificato un errore durante la apertura del ticket.' });
+            console.error('Errore durante la creazione del ticket:', error);
+            await interaction.editReply({ content: '❌ Si è verificato un errore durante la creazione del ticket.' });
         }
     }
 };
