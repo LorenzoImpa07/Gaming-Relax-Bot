@@ -2,32 +2,54 @@ const { EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder } = require('dis
 
 module.exports = {
     async execute(interaction) {
-        // Pannello unico con la descrizione generale
+        // Pannello unico che unisce tutte le sezioni in un unico messaggio
         const panelEmbed = new EmbedBuilder()
             .setColor('#8A2BE2')
-            .setTitle('🎫 Apri un Ticket')
+            .setTitle('🎫 Apri un Ticket - Gaming Relax')
             .setDescription(
                 'Ti serve supporto? Sei nel posto giusto!\n' +
-                'Seleziona la **Categoria** più adatta al tuo problema dal menu a tendina qui sotto e segui le istruzioni.'
+                'Seleziona la **Categoria** più adatta al tuo problema dal menu a tendina qui sotto e segui le istruzioni.\n\n' +
+                '━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
+                '👤 **Account**\n' +
+                'Seleziona la categoria più adatta per ricevere supporto sul tuo account:\n' +
+                '• ❌ **Reset password:** Se hai dimenticato la password.\n' +
+                '• 💎 **Rimozione premium:** Se hai usato `/premium` per errore e vuoi rimuoverlo.\n' +
+                '• 🔌 **Supporto registrazione:** Se hai problemi con la registrazione.\n\n' +
+                '━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
+                '🛒 **Store**\n' +
+                'Seleziona la categoria più adatta per ricevere supporto con il nostro Store:\n' +
+                '• 💳 **Paga con gift card:** Acquista dallo Store con una gift card.\n' +
+                '• 👑 **Trasferimento VIP:** Trasferisci il tuo VIP su un altro account.\n' +
+                '• ❓ **Altro:** Se ti serve aiuto con il nostro store.\n\n' +
+                '━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
+                '👥 **Candidature**\n' +
+                'La tua candidatura è stata accettata? Apri un ticket per completare la procedura con lo Staff.\n\n' +
+                '🤝 **Partnership**\n' +
+                'Vuoi diventare partner di Gaming Relax? Apri un ticket e raccontaci del tuo progetto.\n\n' +
+                '💬 **Supporto Discord**\n' +
+                'Hai bisogno di parlare con lo Staff ma non trovi la categoria giusta? Apri un ticket qui.'
             )
             .setThumbnail(interaction.guild.iconURL() || null);
 
-        // Unico menu a tendina con le opzioni richieste
+        // Unico menu a tendina posizionato sotto al pannello con tutte le scelte
         const ticketMenu = new ActionRowBuilder().addComponents(
             new StringSelectMenuBuilder()
                 .setCustomId('ticket_main_menu')
-                .setPlaceholder('Seleziona la categoria del ticket...')
+                .setPlaceholder('Seleziona il tipo di supporto...')
                 .addOptions([
-                    { label: 'Account', value: 'account', description: 'Problemi con password, rimozione premium o registrazione', emoji: '👤' },
-                    { label: 'Store', value: 'store', description: 'Supporto acquisti, gift card o trasferimento VIP', emoji: '🛒' },
-                    { label: 'Candidature Staff', value: 'candidature', description: 'Candidati per entrare a far parte dello staff', emoji: '👥' },
-                    { label: 'Partnership', value: 'partnership', description: 'Proponi una partnership', emoji: '🤝' },
-                    { label: 'Supporto Discord', value: 'discord', description: 'Richieste generali o problemi su Discord', emoji: '💬' },
-                    { label: 'Ordine', value: 'ordine', description: 'Informazioni sui tuoi ordini', emoji: '📦' }
+                    { label: 'Reset password', value: 'reset_password', description: 'Hai dimenticato la password', emoji: '❌' },
+                    { label: 'Rimozione premium', value: 'rimozione_premium', description: 'Hai usato /premium per errore', emoji: '💎' },
+                    { label: 'Supporto registrazione', value: 'supporto_registrazione', description: 'Problemi con la registrazione', emoji: '🔌' },
+                    { label: 'Paga con gift card', value: 'gift_card', description: 'Acquista dallo Store con gift card', emoji: '💳' },
+                    { label: 'Trasferimento VIP', value: 'trasferimento_vip', description: 'Trasferisci il tuo VIP su un altro account', emoji: '👑' },
+                    { label: 'Store - Altro', value: 'store_altro', description: 'Aiuto generale con lo store', emoji: '❓' },
+                    { label: 'Candidature', value: 'candidature', description: 'Completa la procedura di candidatura', emoji: '👥' },
+                    { label: 'Partnership', description: 'Proponi una partnership per il tuo progetto', value: 'partnership', emoji: '🤝' },
+                    { label: 'Supporto Discord', value: 'discord', description: 'Richieste generali o problemi su Discord', emoji: '💬' }
                 ])
         );
 
-        // Invio del pannello unico con il menu unico
+        // Invio dell'unico messaggio con pannello e menu
         await interaction.reply({
             embeds: [panelEmbed],
             components: [ticketMenu]
