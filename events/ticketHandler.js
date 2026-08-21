@@ -8,22 +8,26 @@ module.exports = {
         await interaction.deferReply({ ephemeral: true });
 
         const { guild, member } = interaction;
-        const selectedValue = interaction.values[0]; // 'account', 'store', 'candidature', 'partnership', 'discord', 'ordine'
+        const val = interaction.values[0];
 
-        const categoryNames = {
-            account: 'Account',
-            store: 'Store',
-            candidature: 'Candidature Staff',
+        // Mappatura dei nomi dei ticket in base alla scelta nel menu unico
+        const labels = {
+            reset_password: 'Reset Password',
+            rimozione_premium: 'Rimozione Premium',
+            supporto_registrazione: 'Supporto Registrazione',
+            gift_card: 'Paga con Gift Card',
+            trasferimento_vip: 'Trasferimento VIP',
+            store_altro: 'Store - Altro',
+            candidature: 'Candidature',
             partnership: 'Partnership',
-            discord: 'Supporto Discord',
-            ordine: 'Ordine'
+            discord: 'Supporto Discord'
         };
 
-        const ticketType = categoryNames[selectedValue] || 'Supporto';
-        const channelName = `ticket-${member.user.username}-${selectedValue}`.toLowerCase();
+        const ticketType = labels[val] || 'Supporto';
+        const channelName = `ticket-${member.user.username}-${val}`.toLowerCase();
 
         try {
-            // Creazione del canale privato visibile solo all'utente e allo staff
+            // Creazione del canale privato per il ticket
             const ticketChannel = await guild.channels.create({
                 name: channelName,
                 type: ChannelType.GuildText,
@@ -39,15 +43,13 @@ module.exports = {
                 ],
             });
 
-            // Embed di benvenuto dentro il ticket
+            // Embed di benvenuto all'interno del ticket aperto
             const welcomeEmbed = new EmbedBuilder()
                 .setColor('#8A2BE2')
                 .setTitle(`🎫 Ticket: ${ticketType}`)
-                .setDescription(`Grazie per aver aperto un ticket!\n\n` +
-                    `📌 **Categoria:** \`${ticketType}\`\n\n` +
-                    `Descrivi dettagliatamente il tuo problema o la tua richiesta qui sotto. Lo Staff ti risponderà il prima possibile.`);
+                .setDescription(`Benvenuto <@${member.id}>!\n\nHai aperto un ticket per: **${ticketType}**.\nDescrivi il tuo problema o la tua richiesta qui sotto: lo Staff ti risponderà il prima possibile.`);
 
-            // Bottone per chiudere il ticket
+            // Bottone per la chiusura del ticket
             const closeButton = new ActionRowBuilder().addComponents(
                 new ButtonBuilder()
                     .setCustomId('close_ticket')
@@ -57,7 +59,7 @@ module.exports = {
             );
 
             await ticketChannel.send({ 
-                content: `<@${member.id}> | Benvenuto nel tuo ticket!`, 
+                content: `<@${member.id}>`, 
                 embeds: [welcomeEmbed], 
                 components: [closeButton] 
             });
