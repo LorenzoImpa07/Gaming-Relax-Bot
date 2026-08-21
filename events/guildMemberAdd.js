@@ -21,13 +21,15 @@ module.exports = {
             let welcomeChannel = guild.channels.cache.get(WELCOME_CHANNEL_ID) || await guild.channels.fetch(WELCOME_CHANNEL_ID).catch(() => null);
             if (!welcomeChannel) return;
 
-            // Carica il file locale che hai aggiunto su GitHub
-            const file = new AttachmentBuilder('./benvenuto.jpg');
+            // Carichiamo due file: il logo piccolo (thumbnail) e il banner grande (image)
+            const logo = new AttachmentBuilder('./logo.png', { name: 'logo.png' });
+            const banner = new AttachmentBuilder('./benvenuto.jpg', { name: 'benvenuto.jpg' });
 
             const welcomeEmbed = new EmbedBuilder()
                 .setColor('#2b2d31')
-                .setAuthor({ name: `Benvenuto @${user.username}`, iconURL: user.displayAvatarURL({ dynamic: true }) })
+                .setTitle(`Benvenuto @${user.username}`)
                 .setDescription(`Hey ${user.username}! Gaming Relax ti apre le porte di un mondo senza limiti!`)
+                .setThumbnail('attachment://logo.png') // Il logo piccolo a destra
                 .addFields(
                     { name: '📖 Regolamento', value: 'Leggi le regole per evitare sanzioni.', inline: false },
                     { name: '📢 Annunci', value: 'Resta aggiornato su tutte le novità.', inline: false },
@@ -35,9 +37,10 @@ module.exports = {
                     { name: '💬 Generale', value: 'Passa a salutare in chat.', inline: false },
                     { name: '🛒 Store', value: 'Visita il nostro shop online.', inline: false }
                 )
-                .setImage('attachment://benvenuto.jpg') // Indica a Discord di usare l'allegato
-                .setFooter({ text: 'Gaming Relax | Benvenuto' });
+                .setImage('attachment://benvenuto.jpg') // Il banner grande sotto
+                .setFooter({ text: 'Gaming Relax | Gestione Custom' });
 
+            // Creazione bottoni
             const row1 = new ActionRowBuilder().addComponents(
                 new ButtonBuilder().setLabel('Regolamento').setStyle(ButtonStyle.Link).setURL(`https://discord.com/channels/${guild.id}/${CHANNEL_IDS.regolamento}`),
                 new ButtonBuilder().setLabel('Annunci').setStyle(ButtonStyle.Link).setURL(`https://discord.com/channels/${guild.id}/${CHANNEL_IDS.annunci}`)
@@ -52,7 +55,7 @@ module.exports = {
             await welcomeChannel.send({
                 content: `<@${user.id}>`,
                 embeds: [welcomeEmbed],
-                files: [file], // Qui inviamo il file fisicamente
+                files: [logo, banner], // Inviamo entrambi i file
                 components: [row1, row2]
             });
 
