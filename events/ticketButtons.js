@@ -1,4 +1,4 @@
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, PermissionFlagsBits } = require('discord.js');
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, PermissionFlagsBits, StringSelectMenuBuilder } = require('discord.js');
 
 // ID configurati per archivio e transcript
 const ARCHIVE_CATEGORY_ID = '1540379857064558622';
@@ -53,7 +53,6 @@ module.exports = {
                     `\n\n📌 **Ruolo selezionato:** \`${chosenRoleName}\``
                 );
 
-            // Mantiene solo i bottoni e rimuove il menu a tendina della selezione
             await message.edit({ 
                 embeds: [updatedEmbed], 
                 components: message.components.length > 1 ? [message.components[0]] : [] 
@@ -62,7 +61,7 @@ module.exports = {
         }
 
         // -------------------------------------------------------------
-        // 3. PULSANTE "CHIUDI TICKET" (Rosso) & ARCHIVIAZIONE SICURA
+        // 3. PULSANTE "CHIUDI TICKET" (Rosso) & ARCHIVIAZIONE SICURA + RECENSIONE DM
         // -------------------------------------------------------------
         if (interaction.isButton() && interaction.customId === 'close_ticket') {
             await interaction.reply({ 
@@ -96,6 +95,18 @@ module.exports = {
                     }
                 }
 
+                // Fallback di sicurezza: se non trovato dal testo, cerca nei permessi del canale
+                if (!ticketOpenerId) {
+                    const permissionOverwrites = channel.permissionOverwrites.cache;
+                    for (const [id, overwrite] of permissionOverwrites) {
+                        if (overwrite.type === 1 && id !== interaction.client.user.id) {
+                            ticketOpenerId = id;
+                            ticketOpener = `<@${ticketOpenerId}>`;
+                            break;
+                        }
+                    }
+                }
+
                 if (welcomeEmbed) {
                     if (welcomeEmbed.title) {
                         ticketType = welcomeEmbed.title.replace('🎫 Ticket: ', '').trim();
@@ -108,6 +119,65 @@ module.exports = {
 
                     const matchRole = desc.match(/Ruolo selezionato:\s*`([^`]+)`/i);
                     if (matchRole) roleSelected = matchRole[1];
+                }
+
+                // --- INVIO DEL PANNELLO RECENSIONE IN DM ALL'UTENTE ---
+                if (ticketOpenerId) {
+                    try {
+                        const ticketOwnerUser = await guild.members.fetch(ticketOpenerId).catch(() => null);
+                        
+                        if (ticketOwnerUser) {
+                            const selectStars = new StringSelectMenuBuilder()
+                                .setCustomId('review_stars_select')
+                                .setPlaceholder('⭐ Seleziona una valutazione (1-5 stelle)')
+                                .addOptions([
+                                    { label: '⭐⭐⭐⭐⭐ (5/5 - Eccezionale)', value: '5' },
+                                    { label: '⭐⭐⭐⭐ (4/5 - Ottimo)', value: '4' },
+                                    { label: '⭐⭐⭐ (3/5 - Buono)', value: '3' },
+                                    { label: '⭐⭐ (2/5 - Sufficiente)', value: '2' },
+                                    { label: '⭐ (1/5 - Insufficiente)', value: '1' }
+                                ]);
+
+                            const rowSelect = new ActionRowBuilder().addComponents(selectStars);
+                            
+                            const rowButton = new ActionRowBuilder().addComponents(
+                                new ButtonBuilder()
+                                    .setCustomId('open_review_modal')
+                                    .setLabel('Inserisci Commento & Invia')
+                                    .setStyle(ButtonStyle.Success)
+                                    .setEmoji('📝')
+                                    .setDisabled(true) // Disattivato finché non sceglie le stelle
+                            );
+
+                            const reviewEmbed = new EmbedBuilder()
+                                .setColor('#5865F2')
+                                .setTitle('📝 Valuta la tua esperienza')
+                                .setDescription('Grazie per aver aperto un ticket su **Gaming Relax**!\n\n1️⃣ Prima seleziona il numero di stelle dal menu a tendina.\n2️⃣ Poi clicca sul bottone per aprire il modulo e inserire il tuo **commento sulla gestione del ticket**.');
+
+                            // Salviamo nella cache globale (definita in index.js) i dati utili per la recensione pubblica
+                            // Se lo staffer ha preso in carica il ticket, usiamo il suo ID, altrimenti fallback su chi ha chiuso o sul bot
+                            let stafferIdToUse = interaction.client.user.id;
+                            const matchTakenId = takenBy.match(/<@!?(\d+)>/);
+                            if (matchTakenId) {
+                                stafferIdToUse = matchTakenId[1];
+                            }
+
+                            if (typeof clientReviewCache !== 'undefined') {
+                                clientReviewCache.set(ticketOwnerUser.id, {
+                                    stafferId: stafferIdToUse,
+                                    guildId: guild.id,
+                                    stars: '5'
+                                });
+                            }
+
+                            await ticketOwnerUser.send({
+                                embeds: [reviewEmbed],
+                                components: [rowSelect, rowButton]
+                            });
+                        }
+                    } catch (dmErr) {
+                        console.log('Impossibile inviare il DM all\'utente (potrebbe avere i DM chiusi).');
+                    }
                 }
 
                 // Genera la trascrizione testuale leggibile
