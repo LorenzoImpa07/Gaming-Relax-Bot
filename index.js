@@ -148,7 +148,6 @@ client.on('interactionCreate', async interaction => {
             await interaction.showModal(modal);
         }
         else if (commandName === 'regolamento') {
-            // Rispondiamo in modo effimero e cancelliamo subito per non lasciare il messaggio del comando visibile
             await interaction.deferReply({ ephemeral: true });
             await interaction.deleteReply().catch(() => {});
 
@@ -251,7 +250,7 @@ client.on('interactionCreate', async interaction => {
 client.once('ready', async () => {
     console.log(`Bot online come ${client.user.tag}!`);
     
-    // Registrazione automatica dei comandi Slash su Discord (inclusi i comandi di moderazione)
+    // Registrazione automatica dei comandi Slash su Discord (con tutte le descrizioni obbligatorie)
     const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_TOKEN);
     await rest.put(Routes.applicationCommands(client.user.id), {
         body: [
@@ -260,11 +259,11 @@ client.once('ready', async () => {
             new SlashCommandBuilder().setName('regolamento').setDescription('Invia il pannello fisso del regolamento nel canale corrente'),
             new SlashCommandBuilder().setName('purge').setDescription('Elimina messaggi in massa').addIntegerOption(o => o.setName('quantità').setDescription('Numero di messaggi (1-100)').setRequired(true)),
             new SlashCommandBuilder().setName('userinfo').setDescription('Visualizza le informazioni di un utente').addUserOption(o => o.setName('utente').setDescription('Utente da analizzare').setRequired(true)),
-            new SlashCommandBuilder().setName('warn').setDescription('Avverti un utente').addUserOption(o => o.setName('utente').setRequired(true)).addStringOption(o => o.setName('motivo').setDescription('Motivo del warn')),
-            new SlashCommandBuilder().setName('mute').setDescription('Muta un utente tramite timeout').addUserOption(o => o.setName('utente').setRequired(true)).addIntegerOption(o => o.setName('minuti').setDescription('Durata in minuti').setRequired(true)).addStringOption(o => o.setName('motivo')),
-            new SlashCommandBuilder().setName('kick').setDescription('Espelli un utente').addUserOption(o => o.setName('utente').setRequired(true)).addStringOption(o => o.setName('motivo')),
-            new SlashCommandBuilder().setName('ban').setDescription('Banna permanentemente un utente').addUserOption(o => o.setName('utente').setRequired(true)).addStringOption(o => o.setName('motivo')),
-            new SlashCommandBuilder().setName('unban').setDescription('Sbanna un utente tramite il suo ID').addStringOption(o => o.setName('id').setDescription('ID Discord dell\'utente').setRequired(true)).addStringOption(o => o.setName('motivo'))
+            new SlashCommandBuilder().setName('warn').setDescription('Avverti un utente').addUserOption(o => o.setName('utente').setDescription('Utente da avvertire').setRequired(true)).addStringOption(o => o.setName('motivo').setDescription('Motivo del warn')),
+            new SlashCommandBuilder().setName('mute').setDescription('Muta un utente tramite timeout').addUserOption(o => o.setName('utente').setDescription('Utente da mutare').setRequired(true)).addIntegerOption(o => o.setName('minuti').setDescription('Durata in minuti').setRequired(true)).addStringOption(o => o.setName('motivo').setDescription('Motivo del mute')),
+            new SlashCommandBuilder().setName('kick').setDescription('Espelli un utente').addUserOption(o => o.setName('utente').setDescription('Utente da espellere').setRequired(true)).addStringOption(o => o.setName('motivo').setDescription('Motivo del kick')),
+            new SlashCommandBuilder().setName('ban').setDescription('Banna permanentemente un utente').addUserOption(o => o.setName('utente').setDescription('Utente da bannare').setRequired(true)).addStringOption(o => o.setName('motivo').setDescription('Motivo del ban')),
+            new SlashCommandBuilder().setName('unban').setDescription('Sbanna un utente tramite il suo ID').addStringOption(o => o.setName('id').setDescription('ID Discord dell\'utente').setRequired(true)).addStringOption(o => o.setName('motivo').setDescription('Motivo dello sbannamento'))
         ]
     });
 });
