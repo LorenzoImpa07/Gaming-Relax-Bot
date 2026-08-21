@@ -1,8 +1,8 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 
 // ⚠️ INSERISCI QUI GLI ID DELLE TUE CATEGORIE E CANALI PER LA CHIUSURA/TRANSCRIPT
-const ARCHIVE_CATEGORY_ID = 'METTI_QUI_ID_CATEGORIA_ARCHIVIO';
-const TRANSCRIPT_CHANNEL_ID = 'METTI_QUI_ID_CANALE_TRANSCRIPT';
+const ARCHIVE_CATEGORY_ID = '1540379857064558622';
+const TRANSCRIPT_CHANNEL_ID = '1540380023930748969';
 
 module.exports = {
     async execute(interaction) {
