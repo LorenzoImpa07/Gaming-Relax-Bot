@@ -207,13 +207,24 @@ client.on('interactionCreate', async interaction => {
         else if (interaction.customId === 'giveaway_setup_modal') {
             const prize = interaction.fields.getTextInputValue('gw_prize');
             const winnersCount = parseInt(interaction.fields.getTextInputValue('gw_winners')) || 1;
-            const durationMinutes = parseInt(interaction.fields.getTextInputValue('gw_duration')) || 10;
+            const durationValue = parseInt(interaction.fields.getTextInputValue('gw_duration_value')) || 10;
+            const durationUnit = interaction.fields.getTextInputValue('gw_duration_unit').toLowerCase().trim();
             const customDesc = interaction.fields.getTextInputValue('gw_description');
+
+            let durationMs = 0;
+            if (durationUnit.startsWith('sec')) {
+                durationMs = durationValue * 1000;
+            } else if (durationUnit.startsWith('hour') || durationUnit.startsWith('or')) {
+                durationMs = durationValue * 60 * 60 * 1000;
+            } else {
+                // Default: minuti (minutes)
+                durationMs = durationValue * 60 * 1000;
+            }
 
             giveawaySetupCache.set(interaction.user.id, {
                 prize,
                 winnersCount,
-                durationMs: durationMinutes * 60 * 1000,
+                durationMs,
                 customDesc
             });
 
