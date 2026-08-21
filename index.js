@@ -1,4 +1,4 @@
-const { Client, GatewayIntentBits, Partials, REST, Routes, SlashCommandBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder, ChannelSelectMenuBuilder, ChannelType, EmbedBuilder, AttachmentBuilder, StringSelectMenuBuilder } = require('discord.js');
+const { Client, GatewayIntentBits, Partials, REST, Routes, SlashCommandBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder, ChannelSelectMenuBuilder, ChannelType, EmbedBuilder, AttachmentBuilder, StringSelectMenuBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const fs = require('fs');
 
 const client = new Client({
@@ -16,10 +16,11 @@ const ticketHandler = require('./events/ticketHandler');
 const ticketButtons = require('./events/ticketButtons');
 const guildMemberAdd = require('./events/guildMemberAdd'); 
 const setupCommand = require('./commands/setup-ticket');
-const moderation = require('./events/moderation'); // <-- Import del sistema di moderazione
+const moderation = require('./events/moderation');
 
-// Mappa temporanea per memorizzare i dati dei pannelli (Annunci)
+// Mappe temporanee per memorizzare i dati dei pannelli
 const panelSetupCache = new Map();
+const giveawaySetupCache = new Map();
 
 // -------------------------------------------------------------
 // GESTIONE EVENTO INGRESSO UTENTE (Benvenuto & Ruolo automatico)
@@ -30,10 +31,15 @@ client.on('guildMemberAdd', async member => {
 
 client.on('interactionCreate', async interaction => {
     
-    // 1. Gestione dei menu a tendina o bottoni dentro ai ticket (esclusi i menu regolamento e pannelli)
-    if (interaction.isButton() || (interaction.isStringSelectMenu() && interaction.customId !== 'ticket_main_menu' && interaction.customId !== 'select_panel_channel' && interaction.customId !== 'select_regolamento')) {
-        await ticketButtons.execute(interaction);
-        return;
+    // 1. Gestione dei menu a tendina o bottoni dentro ai ticket
+    if (interaction.isButton() || (interaction.isStringSelectMenu() && interaction.customId !== 'ticket_main_menu' && interaction.customId !== 'select_panel_channel' && interaction.customId !== 'select_regolamento' && interaction.customId !== 'select_giveaway_channel')) {
+        // Escludiamo i bottoni del giveaway dalla gestione ticket
+        if (interaction.isButton() && (interaction.customId === 'join_giveaway' || interaction.customId === 'show_participants')) {
+            // Gestito più in basso
+        } else {
+            await ticketButtons.execute(interaction);
+            return;
+        }
     }
 
     // 2. Gestione del menu a tendina principale del pannello ticket
@@ -121,6 +127,10 @@ client.on('interactionCreate', async interaction => {
         if (commandName === 'setup-ticket') {
             await setupCommand.execute(interaction);
         } 
+        else if (commandName === 'setup-giveaway') {
+            const setupGw = require('./commands/setup-giveaway');
+            await setupGw.execute(interaction);
+        }
         else if (commandName === 'annunci') {
             const modal = new ModalBuilder()
                 .setCustomId('setup_panel_modal_annunci')
@@ -173,7 +183,7 @@ client.on('interactionCreate', async interaction => {
         }
     }
 
-    // 5. Gestione Invio Modale (Annunci)
+    // 5. Gestione Invio Modale (Annunci & Giveaway)
     else if (interaction.isModalSubmit()) {
         if (interaction.customId === 'setup_panel_modal_annunci') {
             const title = interaction.fields.getTextInputValue('panel_title');
@@ -194,9 +204,35 @@ client.on('interactionCreate', async interaction => {
                 ephemeral: true
             });
         }
+        else if (interaction.customId === 'giveaway_setup_modal') {
+            const prize = interaction.fields.getTextInputValue('gw_prize');
+            const winnersCount = parseInt(interaction.fields.getTextInputValue('gw_winners')) || 1;
+            const durationMinutes = parseInt(interaction.fields.getTextInputValue('gw_duration')) || 10;
+            const customDesc = interaction.fields.getTextInputValue('gw_description');
+
+            giveawaySetupCache.set(interaction.user.id, {
+                prize,
+                winnersCount,
+                durationMs: durationMinutes * 60 * 1000,
+                customDesc
+            });
+
+            const channelSelect = new ChannelSelectMenuBuilder()
+                .setCustomId('select_giveaway_channel')
+                .setPlaceholder('📍 Seleziona il canale in cui pubblicare il giveaway')
+                .addChannelTypes(ChannelType.GuildText)
+                .setMinValues(1)
+                .setMaxValues(1);
+
+            await interaction.reply({
+                content: '✅ Dati salvati con successo!\n📍 **Adesso seleziona il canale** testuale in cui desideri lanciare il giveaway:',
+                components: [new ActionRowBuilder().addComponents(channelSelect)],
+                ephemeral: true
+            });
+        }
     }
 
-    // 6. Selezione del Canale per l'invio del Pannello Annunci con Immagini
+    // 6. Selezione del Canale (Annunci o Giveaway)
     else if (interaction.isChannelSelectMenu()) {
         if (interaction.customId === 'select_panel_channel') {
             const data = panelSetupCache.get(interaction.user.id);
@@ -244,17 +280,150 @@ client.on('interactionCreate', async interaction => {
                 });
             }
         }
+        else if (interaction.customId === 'select_giveaway_channel') {
+            const data = giveawaySetupCache.get(interaction.user.id);
+            if (!data) {
+                return interaction.reply({ content: '❌ Dati scaduti o non trovati. Riprova a digitare il comando.', ephemeral: true });
+            }
+
+            const targetChannelId = interaction.values[0];
+            const targetChannel = await client.channels.fetch(targetChannelId).catch(() => null);
+
+            if (!targetChannel) {
+                return interaction.reply({ content: '❌ Canale non valido o non trovato.', ephemeral: true });
+            }
+
+            giveawaySetupCache.delete(interaction.user.id);
+
+            const endsAt = Date.now() + data.durationMs;
+            const timestampUnix = Math.floor(endsAt / 1000);
+
+            const embed = new EmbedBuilder()
+                .setColor('#5865F2') // Blu Discord richiesto
+                .setTitle('🎉 GIVEAWAY - GAMING RELAX 🎉')
+                .setDescription(`${data.customDesc}\n\n` +
+                              `🎁 **Premio:** ${data.prize}\n` +
+                              `👑 **Vincitori:** ${data.winnersCount}\n` +
+                              `⏳ **Termina tra:** <t:${timestampUnix}:R>\n` +
+                              `👥 **Partecipanti:** 0`)
+                .setFooter({ text: `Ospitato da ${interaction.user.tag}` })
+                .setTimestamp();
+
+            const row = new ActionRowBuilder().addComponents(
+                new ButtonBuilder()
+                    .setCustomId('join_giveaway')
+                    .setLabel('Partecipa')
+                    .setStyle(ButtonStyle.Success) // Verde
+                    .setEmoji('🎉'),
+                new ButtonBuilder()
+                    .setCustomId('show_participants')
+                    .setLabel('Mostra Partecipanti')
+                    .setStyle(ButtonStyle.Secondary) // Grigio
+                    .setEmoji('📋')
+            );
+
+            const gwMessage = await targetChannel.send({
+                embeds: [embed],
+                components: [row]
+            });
+
+            await interaction.update({
+                content: `✅ Giveaway pubblicato con successo in <#${targetChannelId}>!`,
+                components: []
+            });
+
+            const participants = new Set();
+            const collector = gwMessage.createMessageComponentCollector({ time: data.durationMs });
+
+            collector.on('collect', async i => {
+                if (i.customId === 'join_giveaway') {
+                    if (participants.has(i.user.id)) {
+                        participants.delete(i.user.id);
+                        await i.reply({ content: '❌ Hai rimosso la tua partecipazione al giveaway.', ephemeral: true });
+                    } else {
+                        participants.add(i.user.id);
+                        await i.reply({ content: '✅ Ti sei iscritto con successo al giveaway! Buona fortuna 🍀', ephemeral: true });
+                    }
+
+                    const currentEmbed = gwMessage.embeds[0];
+                    const updatedEmbed = EmbedBuilder.from(currentEmbed)
+                        .setDescription(currentEmbed.description.replace(/👥 \*\*Partecipanti:\*\* \d+/, `👥 **Partecipanti:** ${participants.size}`));
+
+                    await gwMessage.edit({ embeds: [updatedEmbed] }).catch(() => {});
+                } 
+                else if (i.customId === 'show_participants') {
+                    if (participants.size === 0) {
+                        return i.reply({ content: '📋 Al momento non ci sono partecipanti registrati.', ephemeral: true });
+                    }
+
+                    const participantsList = Array.from(participants).map(id => `<@${id}>`).join(', ');
+                    
+                    await i.reply({
+                        content: `📋 **Elenco Partecipanti Attuali (${participants.size}):**\n${participantsList}`,
+                        ephemeral: true
+                    });
+                }
+            });
+
+            collector.on('end', async () => {
+                const finalRow = new ActionRowBuilder().addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('join_giveaway')
+                        .setLabel('Terminato')
+                        .setStyle(ButtonStyle.Secondary)
+                        .setEmoji('🔒')
+                        .setDisabled(true),
+                    new ButtonBuilder()
+                        .setCustomId('show_participants')
+                        .setLabel('Mostra Partecipanti')
+                        .setStyle(ButtonStyle.Secondary)
+                        .setDisabled(false)
+                );
+
+                const participantsArray = Array.from(participants);
+                const currentEmbed = gwMessage.embeds[0];
+
+                if (participantsArray.length === 0) {
+                    const endedEmbed = EmbedBuilder.from(currentEmbed)
+                        .setColor('#ed4245')
+                        .setTitle('🎉 GIVEAWAY TERMINATO - GAMING RELAX 🎉')
+                        .setDescription(`🎁 **Premio:** ${data.prize}\n\n❌ Nessun partecipante valido registrato.`);
+
+                    await gwMessage.edit({ embeds: [endedEmbed], components: [finalRow] }).catch(() => {});
+                    return targetChannel.send('📢 Il giveaway è terminato, ma purtroppo non ci sono stati partecipanti.');
+                }
+
+                const winners = [];
+                const count = Math.min(data.winnersCount, participantsArray.length);
+                
+                for (let i = 0; i < count; i++) {
+                    const randomIndex = Math.floor(Math.random() * participantsArray.length);
+                    winners.push(participantsArray.splice(randomIndex, 1)[0]);
+                }
+
+                const winnersMentions = winners.map(id => `<@${id}>`).join(', ');
+
+                const endedEmbed = EmbedBuilder.from(currentEmbed)
+                    .setColor('#57f287')
+                    .setTitle('🎉 GIVEAWAY CONCLUSO - GAMING RELAX 🎉')
+                    .setDescription(`🎁 **Premio:** ${data.prize}\n\n🏆 **Vincitore/i:** ${winnersMentions}\n👥 **Totale Partecipanti:** ${participants.size}`);
+
+                await gwMessage.edit({ embeds: [endedEmbed], components: [finalRow] }).catch(() => {});
+                await targetChannel.send(`🎊 Congratulazioni ${winnersMentions}! Hai/avete vinto **${data.prize}**! Contatta lo staff per riscuotere il premio.`);
+            });
+        }
     }
 });
 
 client.once('ready', async () => {
     console.log(`Bot online come ${client.user.tag}!`);
     
-    // Registrazione automatica dei comandi Slash su Discord (con lettura del token da Render)
+    // Registrazione automatica dei comandi Slash su Discord
     const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_TOKEN);
     await rest.put(Routes.applicationCommands(client.user.id), {
         body: [
             new SlashCommandBuilder().setName('setup-ticket').setDescription('Invia il pannello dei ticket'),
+            new SlashCommandBuilder().setName('setup-giveaway').setDescription('Crea un pannello interattivo per configurare un giveaway'),
             new SlashCommandBuilder().setName('annunci').setDescription('Crea e invia un pannello di annunci personalizzato'),
             new SlashCommandBuilder().setName('regolamento').setDescription('Invia il pannello fisso del regolamento nel canale corrente'),
             new SlashCommandBuilder().setName('purge').setDescription('Elimina messaggi in massa').addIntegerOption(o => o.setName('quantità').setDescription('Numero di messaggi (1-100)').setRequired(true)),
