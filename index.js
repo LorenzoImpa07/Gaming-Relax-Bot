@@ -442,10 +442,10 @@ client.on('interactionCreate', async interaction => {
                 .setColor('#5865F2')
                 .setTitle('🎉 GIVEAWAY - GAMING RELAX 🎉')
                 .setDescription(`${data.customDesc}\n\n` +
-                              `🎁 **Premio:** ${data.prize}\n` +
-                              `👑 **Vincitori:** ${data.winnersCount}\n` +
-                              `⏳ **Termina tra:** <t:${timestampUnix}:R>\n` +
-                              `👥 **Partecipanti:** 0`)
+                            `🎁 **Premio:** ${data.prize}\n` +
+                            `👑 **Vincitori:** ${data.winnersCount}\n` +
+                            `⏳ **Termina tra:** <t:${timestampUnix}:R>\n` +
+                            `👥 **Partecipanti:** 0`)
                 .setFooter({ text: `Ospitato da ${interaction.user.tag}` })
                 .setTimestamp();
 
@@ -567,33 +567,39 @@ client.once('ready', async () => {
             new SlashCommandBuilder().setName('annunci').setDescription('Crea e invia un pannello di annunci personalizzato'),
             new SlashCommandBuilder().setName('regolamento').setDescription('Invia il pannello fisso del regolamento nel canale corrente'),
             new SlashCommandBuilder().setName('purge').setDescription('Elimina messaggi in massa').addIntegerOption(o => o.setName('quantità').setDescription('Numero di messaggi (1-100)').setRequired(true)),
-            new SlashCommandBuilder().setName('userinfo').setDescription('Visualizza le informazioni di un utente').addUserOption(o => o.setName('utente').setDescription('Utente da analizzare').setRequired(true)),
-            new SlashCommandBuilder().setName('warn').setDescription('Avverti un utente').addUserOption(o => o.setName('utente').setDescription('Utente da avvertire').setRequired(true)).addStringOption(o => o.setName('motivo').setDescription('Motivo del warn')),
-            new SlashCommandBuilder().setName('mute').setDescription('Muta un utente tramite timeout')
-                .addUserOption(o => o.setName('utente').setDescription('Utente da mutare').setRequired(true))
-                .addIntegerOption(o => o.setName('quantità').setDescription('Valore numerico del tempo').setRequired(true))
-                .addStringOption(o => o.setName('unità').setDescription('Unità di misura del tempo').setRequired(true)
-                    .addChoices(
-                        { name: 'Secondi', value: 'seconds' },
-                        { name: 'Minuti', value: 'minutes' },
-                        { name: 'Ore', value: 'hours' }
-                    ))
-                .addStringOption(o => o.setName('motivo').setDescription('Motivo del mute')),
-            new SlashCommandBuilder().setName('timeout').setDescription('Muta un utente tramite timeout')
-                .addUserOption(o => o.setName('utente').setDescription('Utente da mutare').setRequired(true))
-                .addIntegerOption(o => o.setName('quantità').setDescription('Valore numerico del tempo').setRequired(true))
-                .addStringOption(o => o.setName('unità').setDescription('Unità di misura del tempo').setRequired(true)
-                    .addChoices(
-                        { name: 'Secondi', value: 'seconds' },
-                        { name: 'Minuti', value: 'minutes' },
-                        { name: 'Ore', value: 'hours' }
-                    ))
-                .addStringOption(o => o.setName('motivo').setDescription('Motivo del timeout')),
-            new SlashCommandBuilder().setName('kick').setDescription('Espelli un utente').addUserOption(o => o.setName('utente').setDescription('Utente da espellere').setRequired(true)).addStringOption(o => o.setName('motivo').setDescription('Motivo del kick')),
-            new SlashCommandBuilder().setName('ban').setDescription('Banna permanentemente un utente').addUserOption(o => o.setName('utente').setDescription('Utente da bannare').setRequired(true)).addStringOption(o => o.setName('motivo').setDescription('Motivo del ban')),
-            new SlashCommandBuilder().setName('unban').setDescription('Sbanna un utente tramite il suo ID').addStringOption(o => o.setName('id').setDescription('ID Discord dell\'utente').setRequired(true)).addStringOption(o => o.setName('motivo').setDescription('Motivo dello sbannamento'))
+            new SlashCommandBuilder().setName('userinfo').setDescription('Visualizza le informazioni di un utente').addUserOption(o => o.setName('utente').setDescription('Utente da analizzare'))
         ]
     });
+
+    // -------------------------------------------------------------
+    // SISTEMA DI AUTO-ELIMINAZIONE TICKET CHIUSI (Dopo 2 mesi)
+    // -------------------------------------------------------------
+    const CATEGORIA_CHIUSI_ID = '1540379857064558622';
+    const DUE_MESI_IN_MS = 60 * 24 * 60 * 60 * 1000; // 60 giorni in millisecondi
+
+    setInterval(async () => {
+        try {
+            for (const [guildId, guild] of client.guilds.cache) {
+                const categoria = guild.channels.cache.get(CATEGORIA_CHIUSI_ID);
+                if (!categoria) continue;
+
+                const adesso = Date.now();
+                const canaliChiusi = guild.channels.cache.filter(c => c.parentId === CATEGORIA_CHIUSI_ID);
+
+                for (const [id, channel] of canaliChiusi) {
+                    const etaCanale = adesso - channel.createdTimestamp;
+
+                    if (etaCanale > DUE_MESI_IN_MS) {
+                        await channel.delete('Eliminazione automatica: ticket chiuso da oltre 2 mesi.');
+                        console.log(`[AUTO-CLEAN] Eliminato il ticket archiviato: ${channel.name}`);
+                    }
+                }
+            }
+        } catch (error) {
+            console.error('Errore durante la pulizia automatica dei ticket chiusi:', error);
+        }
+    }, 24 * 60 * 60 * 1000); // Controlla ogni 24 ore
 });
 
+// Legge il token dalle variabili d'ambiente di Railway
 client.login(process.env.DISCORD_TOKEN);
