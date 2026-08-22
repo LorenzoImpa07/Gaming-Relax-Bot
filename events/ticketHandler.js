@@ -11,19 +11,21 @@ module.exports = {
         const val = interaction.values[0];
 
         const labels = {
-            reset_password: 'Reset Password',
-            rimozione_premium: 'Rimozione Premium',
-            supporto_registrazione: 'Supporto Registrazione',
-            gift_card: 'Paga con Gift Card',
-            trasferimento_vip: 'Trasferimento VIP',
-            store_altro: 'Store - Altro',
-            candidature: 'Candidature',
+            reset_password: 'Reset-Password',
+            rimozione_premium: 'Rimozione-Premium',
+            supporto_registrazione: 'Supporto-Registrazione',
+            gift_card: 'Gift-Card',
+            trasferimento_vip: 'Trasferimento-VIP',
+            store_altro: 'Store-Altro',
+            candidature: 'Candidatura',
             partnership: 'Partnership',
-            discord: 'Supporto Discord'
+            discord: 'Supporto-Discord'
         };
 
         const ticketType = labels[val] || 'Supporto';
-        const channelName = `ticket-${member.user.username}-${val}`.toLowerCase();
+        
+        // Nome del canale basato sul tipo e sul nome utente (senza la parola "ticket")
+        const channelName = `${ticketType}-${member.user.username}`.toLowerCase().replace(/[^a-z0-9-_]/g, '');
 
         // Definizione degli ID categoria
         const CATEGORIA_CANDIDATURE = '1540633679452438589';
@@ -45,8 +47,8 @@ module.exports = {
 
             const welcomeEmbed = new EmbedBuilder()
                 .setColor('#8A2BE2')
-                .setTitle(`🎫 Ticket: ${ticketType}`)
-                .setDescription(`Benvenuto <@${member.id}>!\n\nHai aperto un ticket per: **${ticketType}**.\nDescrivi il tuo problema o la tua richiesta qui sotto: lo Staff ti risponderà il prima possibile.\n\n👤 **Preso in carica da:** *Nessuno*`);
+                .setTitle(`🎫 Ticket: ${ticketType.replace('-', ' ')}`)
+                .setDescription(`Benvenuto <@${member.id}>!\n\nHai aperto un ticket per: **${ticketType.replace('-', ' ')}**.\nDescrivi il tuo problema o la tua richiesta qui sotto: lo Staff ti risponderà il prima possibile.\n\n👤 **Preso in carica da:** *Nessuno*`);
 
             // Bottoni: Prendi in Carica (Verde) + Chiudi Ticket (Rosso)
             const actionRow = new ActionRowBuilder().addComponents(
