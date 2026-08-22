@@ -162,7 +162,7 @@ client.on('interactionCreate', async interaction => {
     }
 
     // 1. Gestione dei menu a tendina o bottoni dentro ai ticket
-    if (interaction.isButton() || (interaction.isStringSelectMenu() && interaction.customId !== 'ticket_main_menu' && interaction.customId !== 'select_panel_channel' && interaction.customId !== 'select_regolamento' && interaction.customId !== 'select_giveaway_channel')) {
+    if (interaction.isButton() || (interaction.isStringSelectMenu() && interaction.customId !== 'ticket_main_menu' && interaction.customId !== 'select_panel_channel' && interaction.customId !== 'select_regolamento' && interaction.customId !== 'select_giveaway_channel' && interaction.customId !== 'select_faq')) {
         // Escludiamo i bottoni del giveaway dalla gestione ticket
         if (interaction.isButton() && (interaction.customId === 'join_giveaway' || interaction.customId === 'show_participants')) {
             // Gestito più in basso
@@ -242,8 +242,43 @@ client.on('interactionCreate', async interaction => {
         }
         return;
     }
+
+    // 4. Gestione del menu a tendina delle FAQ
+    if (interaction.isStringSelectMenu() && interaction.customId === 'select_faq') {
+        const selected = interaction.values[0];
+
+        const faqTexts = {
+            faq_ordine: {
+                title: "🛒 Come posso effettuare un ordine?",
+                desc: "Per effettuare un ordine su Gaming Relax, puoi aprire un ticket di supporto tramite il canale dedicato oppure seguire le indicazioni presenti sul nostro store. Il nostro staff ti guiderà passo dopo passo nella scelta delle specifiche e nella configurazione del prodotto."
+            },
+            faq_pagamenti: {
+                title: "💳 Quali metodi di pagamento accettate?",
+                desc: "Accettiamo esclusivamente i metodi di pagamento ufficiali indicati dallo staff all'interno del ticket di transazione. Non effettuare mai pagamenti verso utenti esterni o non verificati."
+            },
+            faq_tempi: {
+                title: "📦 Tempi di produzione e spedizione",
+                desc: "I prodotti custom e artigianali richiedono un tempo di lavorazione dedicato per garantire la massima qualità. I tempi variano in base alla coda di produzione e alla disponibilità dei materiali. Verrai comunque aggiornato dallo staff durante tutte le fasi."
+            },
+            faq_assistenza: {
+                title: "🛠️ Ho un problema con un prodotto, come faccio?",
+                desc: "Se riscontri un problema o un difetto, recati nella sezione ticket del server e apri un'apposita richiesta di supporto. Ricordati di fornire foto o video dettagliati del problema per permettere allo staff di aiutarti più velocemente."
+            }
+        };
+
+        const targetData = faqTexts[selected];
+        const embed = new EmbedBuilder()
+            .setColor('#2b2d31')
+            .setTitle(targetData.title)
+            .setDescription(targetData.desc)
+            .setFooter({ text: 'Gaming Relax | FAQ' })
+            .setTimestamp();
+
+        await interaction.reply({ embeds: [embed], ephemeral: true });
+        return;
+    }
      
-    // 4. Command handling (Slash Commands)
+    // 5. Command handling (Slash Commands)
     if (interaction.isChatInputCommand()) {
         const commandName = interaction.commandName;
 
@@ -311,9 +346,34 @@ client.on('interactionCreate', async interaction => {
                 components: [new ActionRowBuilder().addComponents(menu)]
             });
         }
+        else if (commandName === 'faq') {
+            await interaction.deferReply({ ephemeral: true });
+            await interaction.deleteReply().catch(() => {});
+
+            const menu = new StringSelectMenuBuilder()
+                .setCustomId('select_faq')
+                .setPlaceholder('❓ Seleziona una domanda o un argomento...')
+                .addOptions([
+                    { label: '🛒 Come posso effettuare un ordine?', value: 'faq_ordine', description: 'Informazioni sulla procedura d\'acquisto' },
+                    { label: '💳 Quali metodi di pagamento accettate?', value: 'faq_pagamenti', description: 'Metodi di pagamento validi' },
+                    { label: '📦 Tempi di produzione e spedizione', value: 'faq_tempi', description: 'Quanto tempo ci vuole per ricevere il prodotto' },
+                    { label: '🛠️ Ho un problema con un prodotto, come faccio?', value: 'faq_assistenza', description: 'Come aprire un ticket di supporto' }
+                ]);
+
+            const embed = new EmbedBuilder()
+                .setColor('#2b2d31')
+                .setTitle('❓ Domande Frequenti (FAQ) — Gaming Relax')
+                .setDescription('Hai dubbi o domande? Seleziona una delle opzioni dal menu a tendina sottostante per leggere la risposta immediata.')
+                .setFooter({ text: 'Gaming Relax | Centro FAQ' });
+
+            await interaction.channel.send({
+                embeds: [embed],
+                components: [new ActionRowBuilder().addComponents(menu)]
+            });
+        }
     }
 
-    // 5. Gestione Invio Modale (Annunci & Giveaway)
+    // 6. Gestione Invio Modale (Annunci & Giveaway)
     else if (interaction.isModalSubmit()) {
         if (interaction.customId === 'setup_panel_modal_annunci') {
             const title = interaction.fields.getTextInputValue('panel_title');
@@ -372,7 +432,7 @@ client.on('interactionCreate', async interaction => {
         }
     }
 
-    // 6. Selezione del Canale (Annunci o Giveaway)
+    // 7. Selezione del Canale (Annunci o Giveaway)
     else if (interaction.isChannelSelectMenu()) {
         if (interaction.customId === 'select_panel_channel') {
             const data = panelSetupCache.get(interaction.user.id);
@@ -566,6 +626,7 @@ client.once('ready', async () => {
             new SlashCommandBuilder().setName('setup-giveaway').setDescription('Crea un pannello interattivo per configurare un giveaway'),
             new SlashCommandBuilder().setName('annunci').setDescription('Crea e invia un pannello di annunci personalizzato'),
             new SlashCommandBuilder().setName('regolamento').setDescription('Invia il pannello fisso del regolamento nel canale corrente'),
+            new SlashCommandBuilder().setName('faq').setDescription('Visualizza le risposte alle domande frequenti (FAQ)'),
             new SlashCommandBuilder().setName('purge').setDescription('Elimina messaggi in massa').addIntegerOption(o => o.setName('quantità').setDescription('Numero di messaggi (1-100)').setRequired(true)),
             new SlashCommandBuilder().setName('userinfo').setDescription('Visualizza le informazioni di un utente').addUserOption(o => o.setName('utente').setDescription('Utente da analizzare'))
         ]
@@ -575,7 +636,7 @@ client.once('ready', async () => {
     // SISTEMA DI AUTO-ELIMINAZIONE TICKET CHIUSI (Dopo 2 mesi)
     // -------------------------------------------------------------
     const CATEGORIA_CHIUSI_ID = '1540379857064558622';
-    const UN_MESE_IN_MS = 30 * 24 * 60 * 60 * 1000; // 30 giorni in millisecondi
+    const DUE_MESI_IN_MS = 60 * 24 * 60 * 60 * 1000; // 60 giorni in millisecondi
 
     setInterval(async () => {
         try {
