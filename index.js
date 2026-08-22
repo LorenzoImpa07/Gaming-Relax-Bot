@@ -248,9 +248,45 @@ client.on('interactionCreate', async interaction => {
         const selected = interaction.values[0];
 
         const faqTexts = {
+            faq_cos_e: {
+                title: "💡 Cos'è esattamente Gaming Relax?",
+                desc: "Siamo una community e uno spazio di riferimento in Italia dedicato agli appassionati di gaming, tech e soprattutto di tastiere custom. Collaboriamo con grafici professionisti per offrire design unici ed esclusivi."
+            },
+            faq_tastiere_tipo: {
+                title: "⌨️ Le tastiere custom sono già pronte o vanno assemblate?",
+                desc: "Trovi entrambe le opzioni! Offriamo sia configurazioni pronte all'uso curate nei minimi dettagli, sia guide, consigli e componentistica per chi vuole assemblare la propria tastiera da zero (switch, keycap, case, PCB)."
+            },
+            faq_design_grafico: {
+                title: "🎨 Posso richiedere un design grafico personalizzato?",
+                desc: "Assolutamente sì. Nel nostro server puoi entrare in contatto con i grafici del team per valutare progetti grafici su misura, concept esclusivi e colorway personalizzate."
+            },
+            faq_part_req: {
+                title: "🤝 Quali sono i requisiti minimi per fare una partnership?",
+                desc: "Cerchiamo principalmente server a tema gaming, tech, PC building o grafica con una community attiva e rispettosa. Non ci basiamo solo sui numeri: premiamo la qualità e l'interazione rispetto alle dimensioni del server."
+            },
+            faq_part_how: {
+                title: "📝 Come faccio a richiedere una partnership?",
+                desc: "È semplicissimo! Ti basta aprire un ticket nel canale #ticket o contattare direttamente un membro dello Staff Partnership, inviando il link d'invito permanente del tuo server e una breve descrizione."
+            },
+            faq_part_where: {
+                title: "📍 Dove viene pubblicata la partnership una volta accettata?",
+                desc: "Il vostro messaggio o banner promozionale verrà inserito nel nostro canale dedicato alle partnership, visibile a tutti i membri della community."
+            },
+            faq_staff_join: {
+                title: "💼 Come posso entrare a far parte dello staff?",
+                desc: "Quando abbiamo posizioni aperte (moderatori, helper, grafici, content creator), pubblichiamo gli annunci nel canale #annunci con tutte le istruzioni per candidarsi tramite apposito form o ticket."
+            },
+            faq_staff_age: {
+                title: "🎂 Ci sono requisiti d'età per entrare nello staff?",
+                desc: "Richiediamo una buona maturità, educazione, disponibilità e il rispetto delle regole del server. L'età minima viene specificata nei singoli bandi di reclutamento."
+            },
+            faq_giveaway_events: {
+                title: "🎁 Come posso partecipare ai giveaway e agli eventi?",
+                desc: "Basta tenere d'occhio il canale #giveaway e #eventi. Attiva le notifiche per non perderti nessuna estrazione o contest a premi!"
+            },
             faq_ordine: {
                 title: "🛒 Come posso effettuare un ordine?",
-                desc: "Per effettuare un ordine su Gaming Relax, puoi aprire un ticket di supporto tramite il canale dedicato oppure seguire le indicazioni presenti sul nostro store. Il nostro staff ti guiderà passo dopo passo nella scelta delle specifiche e nella configurazione del prodotto."
+                desc: "Per effettuare un ordine su Gaming Relax, puoi aprire un ticket di supporto tramite il canale dedicato oppure seguire le indicazioni presenti sullo store. Il nostro staff ti guiderà passo dopo passo nella scelta delle specifiche e nella configurazione del prodotto."
             },
             faq_pagamenti: {
                 title: "💳 Quali metodi di pagamento accettate?",
@@ -354,10 +390,19 @@ client.on('interactionCreate', async interaction => {
                 .setCustomId('select_faq')
                 .setPlaceholder('❓ Seleziona una domanda o un argomento...')
                 .addOptions([
-                    { label: '🛒 Come posso effettuare un ordine?', value: 'faq_ordine', description: 'Informazioni sulla procedura d\'acquisto' },
-                    { label: '💳 Quali metodi di pagamento accettate?', value: 'faq_pagamenti', description: 'Metodi di pagamento validi' },
-                    { label: '📦 Tempi di produzione e spedizione', value: 'faq_tempi', description: 'Quanto tempo ci vuole per ricevere il prodotto' },
-                    { label: '🛠️ Ho un problema con un prodotto, come faccio?', value: 'faq_assistenza', description: 'Come aprire un ticket di supporto' }
+                    { label: '💡 Cos\'è esattamente Gaming Relax?', value: 'faq_cos_e', description: 'Scopri chi siamo e di cosa ci occupiamo' },
+                    { label: '⌨️ Tastiere pronte o da assemblare?', value: 'faq_tastiere_tipo', description: 'Informazioni sui nostri prodotti e componentistica' },
+                    { label: '🎨 Design grafico personalizzato', value: 'faq_design_grafico', description: 'Richiedi concept e colorway su misura' },
+                    { label: '🤝 Requisiti per le partnership', value: 'faq_part_req', description: 'Cosa cerchiamo nei server partner' },
+                    { label: '📝 Come richiedere una partnership', value: 'faq_part_how', description: 'Procedura per proporre una collaborazione' },
+                    { label: '📍 Dove vengono pubblicate le partnership', value: 'faq_part_where', description: 'Canale di visibilità dei partner' },
+                    { label: '💼 Entrare a far parte dello staff', value: 'faq_staff_join', description: 'Come candidarsi quando ci sono posizioni aperte' },
+                    { label: '🎂 Requisiti d\'età per lo staff', value: 'faq_staff_age', description: 'Criteri di maturità ed età minima' },
+                    { label: '🎁 Partecipare a giveaway ed eventi', value: 'faq_giveaway_events', description: 'Come non perderti estrazioni e contest' },
+                    { label: '🛒 Come effettuare un ordine', value: 'faq_ordine', description: 'Informazioni sulla procedura d\'acquisto' },
+                    { label: '💳 Metodi di pagamento accettati', value: 'faq_pagamenti', description: 'Metodi di pagamento validi' },
+                    { label: '📦 Tempi di produzione e spedizione', value: 'faq_tempi', description: 'Tempistiche di lavorazione e consegna' },
+                    { label: '🛠️ Problemi con un prodotto o assistenza', value: 'faq_assistenza', description: 'Come aprire un ticket di supporto' }
                 ]);
 
             const embed = new EmbedBuilder()
@@ -624,7 +669,7 @@ client.once('ready', async () => {
         body: [
             new SlashCommandBuilder().setName('setup-ticket').setDescription('Invia il pannello dei ticket'),
             new SlashCommandBuilder().setName('setup-giveaway').setDescription('Crea un pannello interattivo per configurare un giveaway'),
-            new SlashCommandBuilder().setName('annunci').setDescription('Crea e invia un pannello di annunci personalizzato'),
+            newSlashCommandBuilder().setName('annunci').setDescription('Crea e invia un pannello di annunci personalizzato'),
             new SlashCommandBuilder().setName('regolamento').setDescription('Invia il pannello fisso del regolamento nel canale corrente'),
             new SlashCommandBuilder().setName('faq').setDescription('Visualizza le risposte alle domande frequenti (FAQ)'),
             new SlashCommandBuilder().setName('purge').setDescription('Elimina messaggi in massa').addIntegerOption(o => o.setName('quantità').setDescription('Numero di messaggi (1-100)').setRequired(true)),
