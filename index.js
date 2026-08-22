@@ -33,6 +33,35 @@ client.on('guildMemberAdd', async member => {
 client.on('interactionCreate', async interaction => {
     
     // -------------------------------------------------------------
+    // GESTIONE AUTO RUOLI CON PULSANTI (TOGGLE)
+    // -------------------------------------------------------------
+    if (interaction.isButton() && interaction.customId.startsWith('role_')) {
+        await interaction.deferReply({ ephemeral: true });
+
+        const roleId = interaction.customId.replace('role_', '');
+        const member = interaction.member;
+        const role = interaction.guild.roles.cache.get(roleId);
+
+        if (!role) {
+            return interaction.editReply({ content: '❌ Errore: Il ruolo selezionato non esiste o è stato eliminato dal server.' });
+        }
+
+        try {
+            if (member.roles.cache.has(roleId)) {
+                await member.roles.remove(roleId);
+                await interaction.editReply({ content: `✅ Ti è stato **rimosso** il ruolo: **${role.name}**` });
+            } else {
+                await member.roles.add(roleId);
+                await interaction.editReply({ content: `🎉 Ti è stato **assegnato** il ruolo: **${role.name}**` });
+            }
+        } catch (error) {
+            console.error('Errore nella gestione dei ruoli automatici:', error);
+            await interaction.editReply({ content: '❌ Si è verificato un errore. Assicurati che il bot abbia il permesso "Gestione Ruoli" e che il suo ruolo gerarchico sia posizionato sopra quelli da assegnare.' });
+        }
+        return;
+    }
+
+    // -------------------------------------------------------------
     // GESTIONE SISTEMA RECENSIONI TICKET (Stelle, Modale e Invio)
     // -------------------------------------------------------------
     
@@ -331,6 +360,59 @@ client.on('interactionCreate', async interaction => {
         else if (commandName === 'setup-giveaway') {
             const setupGw = require('./commands/setup-giveaway');
             await setupGw.execute(interaction);
+        }
+        else if (commandName === 'setup-reaction-roles') {
+            await interaction.deferReply({ ephemeral: true });
+            await interaction.deleteReply().catch(() => {});
+
+            const embed = new EmbedBuilder()
+                .setColor('#2b2d31')
+                .setTitle('🏷️ | GESTIONE RUOLI & NOTIFICHE')
+                .setDescription(
+                    "Benvenuto nel pannello di personalizzazione di Gaming Relax! Clicca sui pulsanti " +
+                    "qui sotto per scegliere i tuoi ruoli, personalizzare la tua esperienza e decidere quali notifiche ricevere.\n\n" +
+                    "⌨️ **Interessi & Community**\n" +
+                    "> ⌨️ **Keyboard Enthusiast** – Per veri appassionati.\n" +
+                    "> 🛠️ **Modder / Builder** – Per chi assembla tastiere.\n" +
+                    "> 🖥️ **Setup Master** – Per condividere la scrivania.\n" +
+                    "> 🎨 **Design Fan** – Per seguire i lavori grafici.\n\n" +
+                    "🛒 **Store & Novità**\n" +
+                    "> 🛒 **Store Updates** – Per i nuovi drop.\n" +
+                    "> 🏷️ **Sconti & Promo** – Per codici sconto e promo.\n\n" +
+                    "🎮 **Gaming**\n" +
+                    "> 🎮 **Gamer** – Per sbloccare la sezione gaming.\n" +
+                    "> 🎯 **LFG** – Per cercare team in vocale.\n\n" +
+                    "📢 **Notifiche & Partnership**\n" +
+                    "> 📢 **Announcements Ping** – Novità del server.\n" +
+                    "> 🎁 **Giveaway Ping** – Per i contest.\n" +
+                    "> 🤝 **Ping Partnership** – Per le partnership."
+                )
+                .setFooter({ text: 'Gaming Relax | Self Roles' });
+
+            const row1 = new ActionRowBuilder().addComponents(
+                new ButtonBuilder().setCustomId('role_1540689703811031131').setLabel('Keyboard Enthusiast').setEmoji('⌨️').setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId('role_1540689800007258133').setLabel('Modder / Builder').setEmoji('🛠️').setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId('role_1540690176836378716').setLabel('Setup Master').setEmoji('🖥️').setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId('role_1540690277914640435').setLabel('Design Fan').setEmoji('🎨').setStyle(ButtonStyle.Secondary)
+            );
+
+            const row2 = new ActionRowBuilder().addComponents(
+                new ButtonBuilder().setCustomId('role_1540690363008688229').setLabel('Store Updates').setEmoji('🛒').setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId('role_1540690426284089404').setLabel('Sconti & Promo').setEmoji('🏷️').setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId('role_1540690534778019870').setLabel('Gamer').setEmoji('🎮').setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId('role_1540690606773506080').setLabel('LFG').setEmoji('🎯').setStyle(ButtonStyle.Secondary)
+            );
+
+            const row3 = new ActionRowBuilder().addComponents(
+                new ButtonBuilder().setCustomId('role_1540690712218304613').setLabel('Announcements').setEmoji('📢').setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId('role_1540690767750893660').setLabel('Giveaway').setEmoji('🎁').setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId('role_1540465358098534420').setLabel('Partnership').setEmoji('🤝').setStyle(ButtonStyle.Secondary)
+            );
+
+            await interaction.channel.send({
+                embeds: [embed],
+                components: [row1, row2, row3]
+            });
         }
         else if (commandName === 'annunci') {
             const modal = new ModalBuilder()
@@ -669,6 +751,7 @@ client.once('ready', async () => {
         body: [
             new SlashCommandBuilder().setName('setup-ticket').setDescription('Invia il pannello dei ticket'),
             new SlashCommandBuilder().setName('setup-giveaway').setDescription('Crea un pannello interattivo per configurare un giveaway'),
+            new SlashCommandBuilder().setName('setup-reaction-roles').setDescription('Invia il pannello per auto-assegnarsi i ruoli tramite pulsanti'),
             new SlashCommandBuilder().setName('annunci').setDescription('Crea e invia un pannello di annunci personalizzato'),
             new SlashCommandBuilder().setName('regolamento').setDescription('Invia il pannello fisso del regolamento nel canale corrente'),
             new SlashCommandBuilder().setName('faq').setDescription('Visualizza le risposte alle domande frequenti (FAQ)'),
