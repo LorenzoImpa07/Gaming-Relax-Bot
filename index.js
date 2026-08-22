@@ -381,7 +381,7 @@ client.on('interactionCreate', async interaction => {
                     "> 🏷️ **Sconti & Promo** –Per non perderti codici sconto e promozioni speciali sulle tastiere custom.\n\n" +
                     "🎮 **Gaming**\n" +
                     "> 🎮 **Gamer** – Per sbloccare la sezione dedicata al gaming.\n" +
-                    "> 🎯 **LFG** Per ricevere o inviare notifiche quando si cerca un team in vocale.\n\n" +
+                    "> 🎯 **LFG** - Per ricevere o inviare notifiche quando si cerca un team in vocale.\n\n" +
                     "📢 **Notifiche & Partnership**\n" +
                     "> 📢 **Announcements Ping** –Per non perderti nessuna novità importante del server.\n" +
                     "> 🎁 **Giveaway Ping** – Per essere taggato ad ogni nuovo giveaway o contest sullo store!\n" +
