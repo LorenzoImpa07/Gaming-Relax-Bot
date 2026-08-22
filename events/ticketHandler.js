@@ -25,10 +25,18 @@ module.exports = {
         const ticketType = labels[val] || 'Supporto';
         const channelName = `ticket-${member.user.username}-${val}`.toLowerCase();
 
+        // Definizione degli ID categoria
+        const CATEGORIA_CANDIDATURE = '1540633679452438589';
+        const CATEGORIA_STANDARD = '1540633601689911356';
+
+        // Sceglie la categoria in base al tipo di ticket
+        const targetCategoryId = (val === 'candidature') ? CATEGORIA_CANDIDATURE : CATEGORIA_STANDARD;
+
         try {
             const ticketChannel = await guild.channels.create({
                 name: channelName,
                 type: ChannelType.GuildText,
+                parent: targetCategoryId, // Assegna il canale alla categoria corretta
                 permissionOverwrites: [
                     { id: guild.id, deny: [PermissionFlagsBits.ViewChannel] },
                     { id: member.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] }
