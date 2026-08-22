@@ -575,7 +575,7 @@ client.once('ready', async () => {
     // SISTEMA DI AUTO-ELIMINAZIONE TICKET CHIUSI (Dopo 2 mesi)
     // -------------------------------------------------------------
     const CATEGORIA_CHIUSI_ID = '1540379857064558622';
-    const DUE_MESI_IN_MS = 60 * 24 * 60 * 60 * 1000; // 60 giorni in millisecondi
+    const UN_MESE_IN_MS = 30 * 24 * 60 * 60 * 1000; // 30 giorni in millisecondi
 
     setInterval(async () => {
         try {
