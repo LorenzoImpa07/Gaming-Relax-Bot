@@ -372,20 +372,20 @@ client.on('interactionCreate', async interaction => {
                     "Benvenuto nel pannello di personalizzazione di Gaming Relax! Clicca sui pulsanti " +
                     "qui sotto per scegliere i tuoi ruoli, personalizzare la tua esperienza e decidere quali notifiche ricevere.\n\n" +
                     "⌨️ **Interessi & Community**\n" +
-                    "> ⌨️ **Keyboard Enthusiast** – Per veri appassionati e nerd delle tastiere meccaniche.\n" +
-                    "> 🛠️ **Modder / Builder** – Per chi assembla tastiere, lubrifica switch e fa modding.\n" +
-                    "> 🖥️ **Setup Master** – Per condividere e mostrare le foto della propria scrivania.\n" +
-                    "> 🎨 **Design Fan** – Per seguire da vicino i lavori grafici e i concept delle tastiere.\n\n" +
+                    "> ⌨️ **Keyboard Enthusiast** • Per veri appassionati e nerd delle tastiere meccaniche.\n" +
+                    "> 🛠️ **Modder / Builder** • Per chi assembla tastiere, lubrifica switch e fa modding.\n" +
+                    "> 🖥️ **Setup Master** • Per condividere e mostrare le foto della propria scrivania.\n" +
+                    "> 🎨 **Design Fan** • Per seguire da vicino i lavori grafici e i concept delle tastiere.\n\n" +
                     "🛒 **Store & Novità**\n" +
-                    "> 🛒 **Store Updates** –Per ricevere notifiche immediate sui nuovi drop, colorway e prodotti nello store.\n" +
-                    "> 🏷️ **Sconti & Promo** –Per non perderti codici sconto e promozioni speciali sulle tastiere custom.\n\n" +
+                    "> 🛒 **Store Updates** • Per ricevere notifiche immediate sui nuovi drop, colorway e prodotti nello store.\n" +
+                    "> 🏷️ **Sconti & Promo** • Per non perderti codici sconto e promozioni speciali sulle tastiere custom.\n\n" +
                     "🎮 **Gaming**\n" +
-                    "> 🎮 **Gamer** – Per sbloccare la sezione dedicata al gaming.\n" +
-                    "> 🎯 **LFG** - Per ricevere o inviare notifiche quando si cerca un team in vocale.\n\n" +
+                    "> 🎮 **Gamer** • Per sbloccare la sezione dedicata al gaming.\n" +
+                    "> 🎯 **LFG** • Per ricevere o inviare notifiche quando si cerca un team in vocale.\n\n" +
                     "📢 **Notifiche & Partnership**\n" +
-                    "> 📢 **Announcements Ping** –Per non perderti nessuna novità importante del server.\n" +
-                    "> 🎁 **Giveaway Ping** – Per essere taggato ad ogni nuovo giveaway o contest sullo store!\n" +
-                    "> 🤝 **Ping Partnership** – Per ricevere notifiche quando apriamo le candidature o annunciamo nuovi server partner."
+                    "> 📢 **Announcements Ping** • Per non perderti nessuna novità importante del server.\n" +
+                    "> 🎁 **Giveaway Ping** • Per essere taggato ad ogni nuovo giveaway o contest sullo store!\n" +
+                    "> 🤝 **Ping Partnership** • Per ricevere notifiche quando apriamo le candidature o annunciamo nuovi server partner."
                 )
                 .setFooter({ text: 'Gaming Relax | Self Roles' });
 
