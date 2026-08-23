@@ -2,9 +2,6 @@ const { EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder } = require('dis
 
 module.exports = {
     async execute(interaction) {
-        // Diciamo subito a Discord di attendere, evitando il timeout di 3 secondi
-        await interaction.deferReply({ ephemeral: true });
-
         // Pannello unico che unisce tutte le sezioni in un unico messaggio
         const panelEmbed = new EmbedBuilder()
             .setColor('#8A2BE2')
@@ -55,12 +52,10 @@ module.exports = {
                 ])
         );
 
-        // Invio del messaggio pubblico e pulizia della risposta in sospeso
-        await interaction.channel.send({
+        // Risponde immediatamente all'interazione inviando il pannello
+        await interaction.reply({
             embeds: [panelEmbed],
             components: [ticketMenu]
         });
-
-        await interaction.deleteReply();
     }
 };
