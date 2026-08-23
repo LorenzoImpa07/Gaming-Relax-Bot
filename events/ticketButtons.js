@@ -1,4 +1,4 @@
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, PermissionFlagsBits, StringSelectMenuBuilder } = require('discord.js');
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, PermissionFlagsBits, StringSelectMenuBuilder, AttachmentBuilder } = require('discord.js');
 
 // ID configurati per archivio e transcript
 const ARCHIVE_CATEGORY_ID = '1540379857064558622';
@@ -154,8 +154,6 @@ module.exports = {
                                 .setTitle('📝 Valuta la tua esperienza')
                                 .setDescription('Grazie per aver aperto un ticket su **Gaming Relax**!\n\n1️⃣ Prima seleziona il numero di stelle dal menu a tendina.\n2️⃣ Poi clicca sul bottone per aprire il modulo e inserire il tuo **commento sulla gestione del ticket**.');
 
-                            // Salviamo nella cache globale (definita in index.js) i dati utili per la recensione pubblica
-                            // Se lo staffer ha preso in carica il ticket, usiamo il suo ID, altrimenti fallback su chi ha chiuso o sul bot
                             let stafferIdToUse = interaction.client.user.id;
                             const matchTakenId = takenBy.match(/<@!?(\d+)>/);
                             if (matchTakenId) {
@@ -180,7 +178,7 @@ module.exports = {
                     }
                 }
 
-                // Genera la trascrizione testuale leggibile
+                // Genera la trascrizione testuale completa
                 const formattedTranscript = messageList
                     .filter(m => !m.author.bot || m.content.length > 0)
                     .map(m => {
@@ -189,32 +187,34 @@ module.exports = {
                     })
                     .join('\n');
 
+                // Crea il file .txt in memoria
+                const transcriptBuffer = Buffer.from(formattedTranscript, 'utf-8');
+                const transcriptAttachment = new AttachmentBuilder(transcriptBuffer, { name: `transcript-${channel.name}.txt` });
+
                 // Costruzione del Pannello Embed di Resoconto Professionale
                 const transcriptEmbed = new EmbedBuilder()
                     .setColor('#8A2BE2')
                     .setTitle(`📄 RESOCONTO TICKET ARCHIVIATO: #${channel.name}`)
-                    .setDescription('```fix\nIl seguente ticket è stato chiuso, protetto e spostato nell\'archivio.\n```')
+                    .setDescription('```fix\nIl seguente ticket è stato chiuso, protetto e spostato nell\'archivio.\nLa trascrizione completa è allegata a questo messaggio.\n```')
                     .addFields(
                         { name: '👤 Aperto da', value: ticketOpener, inline: true },
                         { name: '🔒 Chiuso da', value: `<@${interaction.user.id}>`, inline: true },
                         { name: '🙋‍♂️ Preso in carica', value: takenBy, inline: true },
                         { name: '🎫 Categoria', value: `\`${ticketType}\``, inline: true },
                         ...(roleSelected ? [{ name: '📌 Ruolo Candidatura', value: `\`${roleSelected}\``, inline: true }] : []),
-                        { name: '💬 Messaggi totali', value: `\`${messageList.length}\``, inline: true },
-                        { 
-                            name: '📝 Storico Conversazione (Ultimi Messaggi)', 
-                            value: formattedTranscript ? `\`\`\`text\n${formattedTranscript.slice(-1024)}\n\`\`\`` : '`Nessun messaggio rilevato.`', 
-                            inline: false 
-                        }
+                        { name: '💬 Messaggi totali', value: `\`${messageList.length}\``, inline: true }
                     )
                     .setFooter({ text: 'Gaming Relax • Sistema Gestione Ticket', iconURL: guild.iconURL() || null })
                     .setTimestamp();
 
-                // 1. Invia il transcript nel canale designato
+                // 1. Invia il transcript con allegato nel canale designato
                 if (TRANSCRIPT_CHANNEL_ID) {
                     const transcriptChannel = guild.channels.cache.get(TRANSCRIPT_CHANNEL_ID);
                     if (transcriptChannel) {
-                        await transcriptChannel.send({ embeds: [transcriptEmbed] });
+                        await transcriptChannel.send({ 
+                            embeds: [transcriptEmbed], 
+                            files: [transcriptAttachment] 
+                        });
                     }
                 }
 
