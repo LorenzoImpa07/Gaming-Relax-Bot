@@ -52,7 +52,7 @@ module.exports = {
                 ])
         );
 
-        // Invia direttamente il pannello come risposta al comando slash
+        // Invio dell'unico messaggio con pannello e menu
         await interaction.reply({
             embeds: [panelEmbed],
             components: [ticketMenu]
