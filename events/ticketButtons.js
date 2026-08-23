@@ -20,7 +20,6 @@ module.exports = {
 
             if (!oldEmbed) return;
 
-            // Inserisce il ping dell'utente dello staff insieme al ruolo staff
             const staffMention = `<@&${STAFF_ROLE_ID}> (<@${staffMember.id}>)`;
 
             const updatedEmbed = EmbedBuilder.from(oldEmbed)
@@ -158,11 +157,8 @@ module.exports = {
                                 .setTitle('📝 Valuta la tua esperienza')
                                 .setDescription('Grazie per aver aperto un ticket su **Gaming Relax**!\n\n1️⃣ Prima seleziona il numero di stelle dal menu a tendina.\n2️⃣ Poi clicca sul bottone per aprire il modulo e inserire il tuo **commento sulla gestione del ticket**.');
 
-                            let stafferIdToUse = interaction.client.user.id;
-                            const matchTakenId = takenBy.match(/<@!?(\d+)>/);
-                            if (matchTakenId) {
-                                stafferIdToUse = matchTakenId[1];
-                            }
+                            // FORZIAMO DIRETTAMENTE L'ID DI CHI HA CLICCATO IL PULSANTE DI CHIUSURA (interaction.user.id)
+                            const stafferIdToUse = interaction.user.id;
 
                             if (typeof clientReviewCache !== 'undefined') {
                                 clientReviewCache.set(ticketOwnerUser.id, {
@@ -194,7 +190,6 @@ module.exports = {
                 const transcriptBuffer = Buffer.from(formattedTranscript, 'utf-8');
                 const transcriptAttachment = new AttachmentBuilder(transcriptBuffer, { name: `transcript-${channel.name}.txt` });
 
-                // Costruzione del Pannello Embed di Resoconto Professionale (con inclusione del ruolo staff associato alla chiusura/staffer)
                 const closedByText = `<@&${STAFF_ROLE_ID}> (<@${interaction.user.id}>)`;
 
                 const transcriptEmbed = new EmbedBuilder()
