@@ -50,7 +50,7 @@ module.exports = {
             const welcomeEmbed = new EmbedBuilder()
                 .setColor('#8A2BE2')
                 .setTitle(`🎫 Ticket: ${ticketType.replace('-', ' ')}`)
-                .setDescription(`Benvenuto <@${member.id}>! (<@&${STAFF_ROLE_ID}>)\n\nHai aperto un ticket per: **${ticketType.replace('-', ' ')}**.\nDescrivi il tuo problema o la tua richiesta qui sotto: lo Staff ti risponderà il prima possibile.\n\n👤 **Preso in carica da:** *Nessuno*`);
+                .setDescription(`Benvenuto <@${member.id}>!\n\nHai aperto un ticket per: **${ticketType.replace('-', ' ')}**.\nDescrivi il tuo problema o la tua richiesta qui sotto: lo Staff ti risponderà il prima possibile.\n\n👤 **Preso in carica da:** *Nessuno*`);
 
             // Bottoni: Prendi in Carica (Verde) + Chiudi Ticket (Rosso)
             const actionRow = new ActionRowBuilder().addComponents(
@@ -85,7 +85,7 @@ module.exports = {
                 componentsArray.push(roleMenu);
             }
 
-            // Pinga sia l'utente che il ruolo staff nel messaggio iniziale del canale
+            // Pinga l'utente e il ruolo staff solo in alto nel messaggio iniziale
             await ticketChannel.send({ 
                 content: `<@${member.id}> | <@&${STAFF_ROLE_ID}>`, 
                 embeds: [welcomeEmbed], 
