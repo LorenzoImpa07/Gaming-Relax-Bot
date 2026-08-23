@@ -18,7 +18,7 @@ module.exports = {
                 '━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
                 '🛒 **Store**\n' +
                 'Seleziona la categoria più adatta per ricevere supporto con il nostro Store:\n' +
-                '• 💳 **Paga con Gift Card:** Acquista dallo Store con una Gift Card.\n' +
+                '• 💳 **Paga con gift card:** Acquista dallo Store con una gift card.\n' +
                 '• 👑 **Trasferimento Gift Card:** Trasferisci la tua Gift Card su un altro account.\n' +
                 '• ❓ **Altro:** Se ti serve aiuto con il nostro store.\n\n' +
                 '━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
