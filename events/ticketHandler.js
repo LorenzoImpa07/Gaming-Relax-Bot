@@ -1,7 +1,5 @@
 const { ChannelType, PermissionFlagsBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require('discord.js');
 
-const STAFF_ROLE_ID = '1540464907433156769';
-
 module.exports = {
     async execute(interaction) {
         if (!interaction.isStringSelectMenu()) return;
@@ -85,9 +83,9 @@ module.exports = {
                 componentsArray.push(roleMenu);
             }
 
-            // Pinga l'utente e il ruolo staff solo in alto nel messaggio iniziale
+            // Pinga solo l'utente nel messaggio iniziale del canale
             await ticketChannel.send({ 
-                content: `<@${member.id}> | <@&${STAFF_ROLE_ID}>`, 
+                content: `<@${member.id}>`, 
                 embeds: [welcomeEmbed], 
                 components: componentsArray 
             });
