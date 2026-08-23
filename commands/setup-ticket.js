@@ -52,10 +52,16 @@ module.exports = {
                 ])
         );
 
-        // Invio dell'unico messaggio con pannello e menu
-        await interaction.reply({
+        // Invia il pannello pulito nel canale senza lasciare il tag del comando
+        await interaction.channel.send({
             embeds: [panelEmbed],
             components: [ticketMenu]
+        });
+
+        // Risponde in modo invisibile all'utente che ha digitato il comando per chiudere l'interazione
+        await interaction.reply({
+            content: '✅ Pannello dei ticket inviato con successo!',
+            ephemeral: true
         });
     }
 };
