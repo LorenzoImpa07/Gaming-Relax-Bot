@@ -1,8 +1,9 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, PermissionFlagsBits, StringSelectMenuBuilder, AttachmentBuilder } = require('discord.js');
 
-// ID configurati per archivio e transcript
+// ID configurati per archivio, transcript e ruolo staff generale
 const ARCHIVE_CATEGORY_ID = '1540379857064558622';
 const TRANSCRIPT_CHANNEL_ID = '1540380023930748969';
+const STAFF_ROLE_ID = '1540464907433156769';
 
 module.exports = {
     async execute(interaction) {
@@ -19,8 +20,11 @@ module.exports = {
 
             if (!oldEmbed) return;
 
+            // Inserisce il ping dell'utente dello staff insieme al ruolo staff
+            const staffMention = `<@&${STAFF_ROLE_ID}> (<@${staffMember.id}>)`;
+
             const updatedEmbed = EmbedBuilder.from(oldEmbed)
-                .setDescription(oldEmbed.description.replace('*Nessuno*', `<@${staffMember.id}>`));
+                .setDescription(oldEmbed.description.replace('*Nessuno*', staffMention));
 
             await message.edit({ embeds: [updatedEmbed], components: message.components });
             return;
@@ -114,8 +118,8 @@ module.exports = {
 
                     const desc = welcomeEmbed.description || '';
                     
-                    const matchTaken = desc.match(/Preso in carica da:\s*(<@!?\d+>)/i);
-                    if (matchTaken) takenBy = matchTaken[1];
+                    const matchTaken = desc.match(/Preso in carica da:\s*(.*)/i);
+                    if (matchTaken) takenBy = matchTaken[1].trim();
 
                     const matchRole = desc.match(/Ruolo selezionato:\s*`([^`]+)`/i);
                     if (matchRole) roleSelected = matchRole[1];
@@ -146,7 +150,7 @@ module.exports = {
                                     .setLabel('Inserisci Commento & Invia')
                                     .setStyle(ButtonStyle.Success)
                                     .setEmoji('📝')
-                                    .setDisabled(true) // Disattivato finché non sceglie le stelle
+                                    .setDisabled(true)
                             );
 
                             const reviewEmbed = new EmbedBuilder()
@@ -187,18 +191,19 @@ module.exports = {
                     })
                     .join('\n');
 
-                // Crea il file .txt in memoria
                 const transcriptBuffer = Buffer.from(formattedTranscript, 'utf-8');
                 const transcriptAttachment = new AttachmentBuilder(transcriptBuffer, { name: `transcript-${channel.name}.txt` });
 
-                // Costruzione del Pannello Embed di Resoconto Professionale
+                // Costruzione del Pannello Embed di Resoconto Professionale (con inclusione del ruolo staff associato alla chiusura/staffer)
+                const closedByText = `<@&${STAFF_ROLE_ID}> (<@${interaction.user.id}>)`;
+
                 const transcriptEmbed = new EmbedBuilder()
                     .setColor('#8A2BE2')
                     .setTitle(`📄 RESOCONTO TICKET ARCHIVIATO: #${channel.name}`)
                     .setDescription('```fix\nIl seguente ticket è stato chiuso, protetto e spostato nell\'archivio.\nLa trascrizione completa è allegata a questo messaggio.\n```')
                     .addFields(
                         { name: '👤 Aperto da', value: ticketOpener, inline: true },
-                        { name: '🔒 Chiuso da', value: `<@${interaction.user.id}>`, inline: true },
+                        { name: '🔒 Chiuso da', value: closedByText, inline: true },
                         { name: '🙋‍♂️ Preso in carica', value: takenBy, inline: true },
                         { name: '🎫 Categoria', value: `\`${ticketType}\``, inline: true },
                         ...(roleSelected ? [{ name: '📌 Ruolo Candidatura', value: `\`${roleSelected}\``, inline: true }] : []),
