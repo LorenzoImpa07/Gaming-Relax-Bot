@@ -668,7 +668,7 @@ client.on('interactionCreate', async interaction => {
 
             const embed = new EmbedBuilder()
                 .setColor('#2b2d31')
-                .setTitle('🖥️ | PRENOTAZIONE CONSULENZA & BUILD PC')
+                .setTitle('🖥️ | PRENOTAZIONE CONSULENZA O INFORMAZIONI ORDINE')
                 .setDescription(
                     "Desideri assemblare un nuovo PC da gaming, potenziare la tua configurazione o hai bisogno di una consulenza tecnica approfondita con il nostro team?\n\n" +
                     "📅 **Orari di Assistenza & Consulenza**\n" +
