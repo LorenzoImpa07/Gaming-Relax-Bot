@@ -62,6 +62,177 @@ client.on('interactionCreate', async interaction => {
     }
 
     // -------------------------------------------------------------
+    // GESTIONE PRENOTAZIONE CONSULENZA PC
+    // -------------------------------------------------------------
+
+    // 1. L'utente clicca su "Prenota" nel pannello consulenze -> Apre il Modale
+    if (interaction.isButton() && interaction.customId === 'open_booking_modal') {
+        const modal = new ModalBuilder()
+            .setCustomId('submit_booking_modal')
+            .setTitle('📅 Modulo Prenotazione Consulenza');
+
+        const dateInput = new TextInputBuilder()
+            .setCustomId('booking_date')
+            .setLabel('Data desiderata (es. 25/08/2026)')
+            .setStyle(TextInputStyle.Short)
+            .setPlaceholder('GG/MM/AAAA')
+            .setRequired(true)
+            .setMaxLength(20);
+
+        const timeInput = new TextInputBuilder()
+            .setCustomId('booking_time')
+            .setLabel('Orario desiderato (es. 16:30)')
+            .setStyle(TextInputStyle.Short)
+            .setPlaceholder('HH:MM')
+            .setRequired(true)
+            .setMaxLength(10);
+
+        const detailsInput = new TextInputBuilder()
+            .setCustomId('booking_details')
+            .setLabel('Budget / Info sulla Build o Problema')
+            .setStyle(TextInputStyle.Paragraph)
+            .setPlaceholder('Descrivi brevemente cosa ti serve (es. PC da 1200€ o problema tecnico)...')
+            .setRequired(true)
+            .setMaxLength(1000);
+
+        modal.addComponents(
+            new ActionRowBuilder().addComponents(dateInput),
+            new ActionRowBuilder().addComponents(timeInput),
+            new ActionRowBuilder().addComponents(detailsInput)
+        );
+
+        await interaction.showModal(modal);
+        return;
+    }
+
+    // 2. L'utente invia il Modale di prenotazione -> Invia il resoconto nel canale staff ID: 1540889598039957624
+    if (interaction.isModalSubmit() && interaction.customId === 'submit_booking_modal') {
+        await interaction.deferReply({ ephemeral: true });
+
+        const date = interaction.fields.getTextInputValue('booking_date');
+        const time = interaction.fields.getTextInputValue('booking_time');
+        const details = interaction.fields.getTextInputValue('booking_details');
+
+        const STAFF_BOOKING_CHANNEL_ID = '1540889598039957624';
+        const staffChannel = interaction.guild.channels.cache.get(STAFF_BOOKING_CHANNEL_ID);
+
+        if (!staffChannel) {
+            return interaction.editReply({ content: '❌ Errore critico: Il canale staff per le prenotazioni non è stato trovato.' });
+        }
+
+        const staffEmbed = new EmbedBuilder()
+            .setColor('#5865F2')
+            .setTitle('📥 Nuova Richiesta di Consulenza PC')
+            .setDescription(
+                `👤 **Utente:** <@${interaction.user.id}> (${interaction.user.tag})\n\n` +
+                `📅 **Data Proposta:** ${date}\n` +
+                `⏰ **Orario Proposto:** ${time}\n\n` +
+                `📋 **Dettagli / Richiesta:**\n${details}`
+            )
+            .setFooter({ text: `ID Utente: ${interaction.user.id}` })
+            .setTimestamp();
+
+        // Pulsanti per lo staff (Accetta / Stabilisci Orario)
+        const staffRow = new ActionRowBuilder().addComponents(
+            new ButtonBuilder()
+                .setCustomId(`accept_booking_${interaction.user.id}`)
+                .setLabel('Accetta')
+                .setStyle(ButtonStyle.Success)
+                .setEmoji('✅'),
+            new ButtonBuilder()
+                .setCustomId(`reschedule_booking_${interaction.user.id}`)
+                .setLabel('Stabilisci Orario')
+                .setStyle(ButtonStyle.Primary)
+                .setEmoji('🕒')
+        );
+
+        await staffChannel.send({
+            embeds: [staffEmbed],
+            components: [staffRow]
+        });
+
+        await interaction.editReply({ content: '✅ La tua richiesta di prenotazione è stata inviata con successo allo staff! Ti ricontatteranno presto.' });
+        return;
+    }
+
+    // 3. Lo staff clicca "Accetta" sulla prenotazione
+    if (interaction.isButton() && interaction.customId.startsWith('accept_booking_')) {
+        const targetUserId = interaction.customId.replace('accept_booking_', '');
+        
+        if (!interaction.member.permissions.has('ManageMessages')) {
+            return interaction.reply({ content: '❌ Non hai i permessi per gestire le prenotazioni.', ephemeral: true });
+        }
+
+        await interaction.deferUpdate();
+
+        const oldEmbed = interaction.message.embeds[0];
+        const updatedEmbed = EmbedBuilder.from(oldEmbed)
+            .setColor('#57f287')
+            .setTitle('✅ Consulenza Accettata')
+            .addFields({ name: 'Stato', value: `Accettato da <@${interaction.user.id}>` });
+
+        const disabledRow = new ActionRowBuilder().addComponents(
+            ButtonBuilder.from(interaction.message.components[0].components[0]).setDisabled(true).setStyle(ButtonStyle.Secondary),
+            ButtonBuilder.from(interaction.message.components[0].components[1]).setDisabled(true)
+        );
+
+        await interaction.message.edit({ embeds: [updatedEmbed], components: [disabledRow] });
+
+        // Manda il DM all'utente
+        try {
+            const targetUser = await client.users.fetch(targetUserId);
+            await targetUser.send(`🎉 **Gaming Relax | Prenotazione Confermata!**\nIl tuo appuntamento per la consulenza PC è stato **accettato** dallo staff. Ti aspettiamo nel server all'orario concordato!`);
+        } catch (err) {
+            console.error('Impossibile inviare il DM all\'utente:', err);
+        }
+        return;
+    }
+
+    // 4. Lo staff clicca "Stabilisci Orario" -> Apre il modale per scrivere la proposta
+    if (interaction.isButton() && interaction.customId.startsWith('reschedule_booking_')) {
+        const targetUserId = interaction.customId.replace('reschedule_booking_', '');
+
+        if (!interaction.member.permissions.has('ManageMessages')) {
+            return interaction.reply({ content: '❌ Non hai i permessi per gestire le prenotazioni.', ephemeral: true });
+        }
+
+        const modal = new ModalBuilder()
+            .setCustomId(`submit_reschedule_${targetUserId}`)
+            .setTitle('🕒 Proponi Nuovo Orario');
+
+        const newTimeInput = new TextInputBuilder()
+            .setCustomId('new_time_text')
+            .setLabel('Inserisci il nuovo orario / data')
+            .setStyle(TextInputStyle.Short)
+            .setPlaceholder('Es: Domani alle 17:00 va bene?')
+            .setRequired(true)
+            .setMaxLength(200);
+
+        modal.addComponents(new ActionRowBuilder().addComponents(newTimeInput));
+        await interaction.showModal(modal);
+        return;
+    }
+
+    // 5. Invio del modale con il nuovo orario da parte dello staff -> Manda DM all'utente
+    if (interaction.isModalSubmit() && interaction.customId.startsWith('submit_reschedule_')) {
+        const targetUserId = interaction.customId.replace('submit_reschedule_', '');
+        const customMessage = interaction.fields.getTextInputValue('new_time_text');
+
+        await interaction.deferReply({ ephemeral: true });
+
+        try {
+            const targetUser = await client.users.fetch(targetUserId);
+            await targetUser.send(`🕒 **Gaming Relax | Aggiornamento Prenotazione**\nLo staff ha visionato la tua richiesta di consulenza e ti propone questo orario/modifica:\n\n> *"${customMessage}"*\n\nContatta lo staff o rispondi nei canali dedicati per confermare.`);
+        } catch (err) {
+            console.error('Impossibile inviare il DM all\'utente:', err);
+            return interaction.editReply({ content: '⚠️ Orario inviato, ma non è stato possibile inviare il DM all\'utente (potrebbe avere i messaggi privati chiusi).' });
+        }
+
+        await interaction.editReply({ content: '✅ Nuovo orario inviato con successo all\'utente tramite messaggio privato (DM)!' });
+        return;
+    }
+
+    // -------------------------------------------------------------
     // GESTIONE SISTEMA RECENSIONI TICKET (Stelle, Modale e Invio)
     // -------------------------------------------------------------
     
@@ -69,7 +240,6 @@ client.on('interactionCreate', async interaction => {
     if (interaction.isStringSelectMenu() && interaction.customId === 'review_stars_select') {
         const selectedStars = interaction.values[0];
         
-        // Aggiorna i dati nella cache con le stelle scelte
         if (clientReviewCache.has(interaction.user.id)) {
             const data = clientReviewCache.get(interaction.user.id);
             data.stars = selectedStars;
@@ -82,7 +252,6 @@ client.on('interactionCreate', async interaction => {
             });
         }
 
-        // Abilita il bottone per inserire il commento sbloccando l'ActionRow
         const oldRowSelect = interaction.message.components[0];
         const oldRowButton = interaction.message.components[1];
 
@@ -157,10 +326,8 @@ client.on('interactionCreate', async interaction => {
             }
         }
 
-        // Pulisce la cache per questo utente
         clientReviewCache.delete(interaction.user.id);
 
-        // Disattiva il pannello in DM modificando il messaggio originale e rendendo il tasto grigio (Secondary)
         try {
             const selectStarsDisabled = new StringSelectMenuBuilder()
                 .setCustomId('review_stars_select')
@@ -182,9 +349,7 @@ client.on('interactionCreate', async interaction => {
                     new ActionRowBuilder().addComponents(disabledButton)
                 ]
             });
-        } catch (e) {
-            // Gestione silenziosa se il messaggio in DM non è modificabile
-        }
+        } catch (e) {}
 
         await interaction.editReply({ content: '🎉 La tua recensione con il commento sulla gestione è stata pubblicata con successo! Grazie.' });
         return;
@@ -192,7 +357,6 @@ client.on('interactionCreate', async interaction => {
 
     // 1. Gestione dei menu a tendina o bottoni dentro ai ticket
     if (interaction.isButton() || (interaction.isStringSelectMenu() && interaction.customId !== 'ticket_main_menu' && interaction.customId !== 'select_panel_channel' && interaction.customId !== 'select_regolamento' && interaction.customId !== 'select_giveaway_channel' && interaction.customId !== 'select_faq')) {
-        // Escludiamo i bottoni del giveaway dalla gestione ticket
         if (interaction.isButton() && (interaction.customId === 'join_giveaway' || interaction.customId === 'show_participants')) {
             // Gestito più in basso
         } else {
@@ -302,7 +466,7 @@ client.on('interactionCreate', async interaction => {
                 desc: "Il vostro messaggio o banner promozionale verrà inserito nel nostro canale dedicato alle partnership, visibile a tutti i membri della community."
             },
             faq_staff_join: {
-                title: "💼 Come posso entrare a far parte dello staff?",
+                title: "💼 Como posso entrare a far parte dello staff?",
                 desc: "Quando abbiamo posizioni aperte (moderatori, helper, grafici, content creator), pubblichiamo gli annunci nel canale #annunci con tutte le istruzioni per candidarsi tramite apposito form o ticket."
             },
             faq_staff_age: {
@@ -347,7 +511,6 @@ client.on('interactionCreate', async interaction => {
     if (interaction.isChatInputCommand()) {
         const commandName = interaction.commandName;
 
-        // Gestione comandi di moderazione
         const modCommands = ['warn', 'mute', 'timeout', 'kick', 'ban', 'unban', 'userinfo', 'purge'];
         if (modCommands.includes(commandName)) {
             await moderation.execute(interaction);
@@ -360,6 +523,39 @@ client.on('interactionCreate', async interaction => {
         else if (commandName === 'setup-giveaway') {
             const setupGw = require('./commands/setup-giveaway');
             await setupGw.execute(interaction);
+        }
+        else if (commandName === 'setup-consulenze') {
+            await interaction.deferReply({ ephemeral: true });
+            await interaction.deleteReply().catch(() => {});
+
+            const embed = new EmbedBuilder()
+                .setColor('#2b2d31')
+                .setTitle('🖥️ | PRENOTAZIONE CONSULENZA & BUILD PC')
+                .setDescription(
+                    "Desideri assemblare un nuovo PC da gaming, potenziare la tua configurazione o hai bisogno di una consulenza tecnica approfondita con il nostro team?\n\n" +
+                    "📅 **Orari di Assistenza & Consulenza**\n" +
+                    "• Lunedì - Venerdì: 15:00 - 20:00\n" +
+                    "• Sabato - Domenica: 14:00 - 21:00\n\n" +
+                    "⚙️ **Come funziona?**\n" +
+                    "1. Clicca sul pulsante **Prenota** qui sotto.\n" +
+                    "2. Compila il modulo con la data, l'orario desiderato e i dettagli della tua richiesta.\n" +
+                    "3. Il nostro staff verificherà la disponibilità e ti confermerà l'appuntamento (tramite messaggio privato o proposta di un nuovo orario)."
+                )
+                .setFooter({ text: 'Gaming Relax | Servizio Consulenze Hardware' })
+                .setTimestamp();
+
+            const row = new ActionRowBuilder().addComponents(
+                new ButtonBuilder()
+                    .setCustomId('open_booking_modal')
+                    .setLabel('Prenota')
+                    .setStyle(ButtonStyle.Success)
+                    .setEmoji('📅')
+            );
+
+            await interaction.channel.send({
+                embeds: [embed],
+                components: [row]
+            });
         }
         else if (commandName === 'setup-reaction-roles') {
             await interaction.deferReply({ ephemeral: true });
@@ -752,6 +948,7 @@ client.once('ready', async () => {
             new SlashCommandBuilder().setName('setup-ticket').setDescription('Invia il pannello dei ticket'),
             new SlashCommandBuilder().setName('setup-giveaway').setDescription('Crea un pannello interattivo per configurare un giveaway'),
             new SlashCommandBuilder().setName('setup-reaction-roles').setDescription('Invia il pannello per auto-assegnarsi i ruoli tramite pulsanti'),
+            new SlashCommandBuilder().setName('setup-consulenze').setDescription('Invia il pannello fisso per la prenotazione di una consulenza PC personalizzata'),
             new SlashCommandBuilder().setName('annunci').setDescription('Crea e invia un pannello di annunci personalizzato'),
             new SlashCommandBuilder().setName('regolamento').setDescription('Invia il pannello fisso del regolamento nel canale corrente'),
             new SlashCommandBuilder().setName('faq').setDescription('Visualizza le risposte alle domande frequenti (FAQ)'),
