@@ -109,8 +109,8 @@ client.on('interactionCreate', async interaction => {
     if (interaction.isModalSubmit() && interaction.customId === 'submit_booking_modal') {
         await interaction.deferReply({ ephemeral: true });
 
-        const dateStr = interaction.fields.getTextInputValue('booking_date');
-        const timeStr = interaction.fields.getTextInputValue('booking_time');
+        const date = interaction.fields.getTextInputValue('booking_date');
+        const time = interaction.fields.getTextInputValue('booking_time');
         const details = interaction.fields.getTextInputValue('booking_details');
 
         const STAFF_BOOKING_CHANNEL_ID = '1540889598039957624';
@@ -125,8 +125,8 @@ client.on('interactionCreate', async interaction => {
             .setTitle('📥 Nuova Richiesta di Consulenza PC')
             .setDescription(
                 `👤 **Utente:** <@${interaction.user.id}> (${interaction.user.tag})\n\n` +
-                `📅 **Data Proposta:** ${dateStr}\n` +
-                `⏰ **Orario Proposto:** ${timeStr}\n\n` +
+                `📅 **Data Proposta:** ${date}\n` +
+                `⏰ **Orario Proposto:** ${time}\n\n` +
                 `📋 **Dettagli / Richiesta:**\n${details}`
             )
             .setFooter({ text: `ID Utente: ${interaction.user.id}` })
@@ -146,16 +146,9 @@ client.on('interactionCreate', async interaction => {
                 .setEmoji('🕒')
         );
 
-        const staffMessage = await staffChannel.send({
+        await staffChannel.send({
             embeds: [staffEmbed],
             components: [staffRow]
-        });
-
-        // Salviamo l'ID del messaggio staff in una cache globale o mappa per poterlo aggiornare in seguito dai DM
-        if (!global.staffBookingMessages) global.staffBookingMessages = new Map();
-        global.staffBookingMessages.set(interaction.user.id, {
-            messageId: staffMessage.id,
-            channelId: STAFF_BOOKING_CHANNEL_ID
         });
 
         await interaction.editReply({ content: '✅ La tua richiesta di prenotazione è stata inviata con successo allo staff! Ti ricontatteranno presto.' });
@@ -220,153 +213,22 @@ client.on('interactionCreate', async interaction => {
         return;
     }
 
-    // 5. Invio del modale con il nuovo orario da parte dello staff -> Manda DM all'utente CON I 2 PULSANTI (Accetta / Stabilisci nuovo orario)
+    // 5. Invio del modale con il nuovo orario da parte dello staff -> Manda DM all'utente
     if (interaction.isModalSubmit() && interaction.customId.startsWith('submit_reschedule_')) {
         const targetUserId = interaction.customId.replace('submit_reschedule_', '');
         const customMessage = interaction.fields.getTextInputValue('new_time_text');
 
         await interaction.deferReply({ ephemeral: true });
 
-        // Aggiorniamo il pannello nel canale staff per indicare che è stata fatta una controproposta
-        if (global.staffBookingMessages && global.staffBookingMessages.has(targetUserId)) {
-            const data = global.staffBookingMessages.get(targetUserId);
-            const staffChannel = await client.channels.fetch(data.channelId).catch(() => null);
-            if (staffChannel) {
-                const staffMsg = await staffChannel.messages.fetch(data.messageId).catch(() => null);
-                if (staffMsg) {
-                    const oldEmbed = staffMsg.embeds[0];
-                    const updatedEmbed = EmbedBuilder.from(oldEmbed)
-                        .setColor('#fee75c')
-                        .setTitle('🕒 In attesa di conferma (Controproposta Staff)')
-                        .addFields({ name: 'Proposta Staff', value: customMessage });
-                    await staffMsg.edit({ embeds: [updatedEmbed] }).catch(() => {});
-                }
-            }
-        }
-
         try {
             const targetUser = await client.users.fetch(targetUserId);
-            
-            // Creiamo i 2 pulsanti per l'utente in DM
-            const userActionRow = new ActionRowBuilder().addComponents(
-                new ButtonBuilder()
-                    .setCustomId('user_accept_reschedule')
-                    .setLabel('Accetta')
-                    .setStyle(ButtonStyle.Success)
-                    .setEmoji('✅'),
-                new ButtonBuilder()
-                    .setCustomId('user_new_time_reschedule')
-                    .setLabel('Stabilisci nuovo orario')
-                    .setStyle(ButtonStyle.Danger)
-                    .setEmoji('📅')
-            );
-
-            await targetUser.send({
-                content: `🕒 **Gaming Relax | Aggiornamento Prenotazione**\nLo staff ha visionato la tua richiesta e ti propone questo orario:\n\n> *"${customMessage}"*\n\nScegli un'opzione qui sotto:`,
-                components: [userActionRow]
-            });
+            await targetUser.send(`🕒 **Gaming Relax | Aggiornamento Prenotazione**\nLo staff ha visionato la tua richiesta di consulenza e ti propone questo orario/modifica:\n\n> *"${customMessage}"*\n\nContatta lo staff o rispondi nei canali dedicati per confermare.`);
         } catch (err) {
             console.error('Impossibile inviare il DM all\'utente:', err);
             return interaction.editReply({ content: '⚠️ Orario inviato, ma non è stato possibile inviare il DM all\'utente (potrebbe avere i messaggi privati chiusi).' });
         }
 
-        await interaction.editReply({ content: '✅ Nuovo orario inviato con successo all\'utente in DM con i pulsanti di risposta!' });
-        return;
-    }
-
-    // 6. L'utente clicca "Accetta" in DM alla proposta dello staff
-    if (interaction.isButton() && interaction.customId === 'user_accept_reschedule') {
-        await interaction.deferUpdate();
-
-        // Disabilitiamo i pulsanti nel DM dell'utente
-        const disabledRow = new ActionRowBuilder().addComponents(
-            ButtonBuilder.from(interaction.message.components[0].components[0]).setDisabled(true).setStyle(ButtonStyle.Secondary),
-            ButtonBuilder.from(interaction.message.components[0].components[1]).setDisabled(true).setStyle(ButtonStyle.Secondary)
-        );
-
-        await interaction.message.edit({
-            content: '🎉 **Hai accettato la proposta dello staff!** L\'appuntamento è confermato.',
-            components: [disabledRow]
-        });
-
-        // Aggiorniamo il pannello nel canale staff
-        if (global.staffBookingMessages && global.staffBookingMessages.has(interaction.user.id)) {
-            const data = global.staffBookingMessages.get(interaction.user.id);
-            const staffChannel = await client.channels.fetch(data.channelId).catch(() => null);
-            if (staffChannel) {
-                const staffMsg = await staffChannel.messages.fetch(data.messageId).catch(() => null);
-                if (staffMsg) {
-                    const oldEmbed = staffMsg.embeds[0];
-                    const updatedEmbed = EmbedBuilder.from(oldEmbed)
-                        .setColor('#57f287')
-                        .setTitle('✅ Consulenza Confermata (Orario Accettato dal Cliente)')
-                        .addFields({ name: 'Stato Finale', value: `Il cliente <@${interaction.user.id}> ha accettato la proposta!` });
-                    
-                    const disabledStaffRow = new ActionRowBuilder().addComponents(
-                        ButtonBuilder.from(staffMsg.components[0].components[0]).setDisabled(true),
-                        ButtonBuilder.from(staffMsg.components[0].components[1]).setDisabled(true)
-                    );
-
-                    await staffMsg.edit({ embeds: [updatedEmbed], components: [disabledStaffRow] }).catch(() => {});
-                }
-            }
-        }
-        return;
-    }
-
-    // 7. L'utente clicca "Stabilisci nuovo orario" in DM -> Apre il modale per far scrivere la sua preferenza
-    if (interaction.isButton() && interaction.customId === 'user_new_time_reschedule') {
-        const modal = new ModalBuilder()
-            .setCustomId('user_submit_new_time_modal')
-            .setTitle('📅 Proponi la tua disponibilità');
-
-        const userTimeInput = new TextInputBuilder()
-            .setCustomId('user_preferred_time')
-            .setLabel('Quando sei libero?')
-            .setStyle(TextInputStyle.Short)
-            .setPlaceholder('Es: Preferisco giovedì alle 18:00')
-            .setRequired(true)
-            .setMaxLength(200);
-
-        modal.addComponents(new ActionRowBuilder().addComponents(userTimeInput));
-        await interaction.showModal(modal);
-        return;
-    }
-
-    // 8. L'utente invia il modale con il suo nuovo orario -> Aggiorna il messaggio in DM e aggiorna in automatico il canale staff
-    if (interaction.isModalSubmit() && interaction.customId === 'user_submit_new_time_modal') {
-        await interaction.deferReply({ ephemeral: true });
-
-        const userNewProposal = interaction.fields.getTextInputValue('user_preferred_time');
-
-        // Aggiorniamo il messaggio in DM dell'utente disabilitando i pulsanti
-        try {
-            const disabledRow = new ActionRowBuilder().addComponents(
-                ButtonBuilder.from(interaction.message.components[0].components[0]).setDisabled(true),
-                ButtonBuilder.from(interaction.message.components[0].components[1]).setDisabled(true)
-            );
-            await interaction.message.edit({ components: [disabledRow] });
-        } catch (e) {}
-
-        // Aggiorniamo in automatico il pannello nel canale staff
-        if (global.staffBookingMessages && global.staffBookingMessages.has(interaction.user.id)) {
-            const data = global.staffBookingMessages.get(interaction.user.id);
-            const staffChannel = await client.channels.fetch(data.channelId).catch(() => null);
-            if (staffChannel) {
-                const staffMsg = await staffChannel.messages.fetch(data.messageId).catch(() => null);
-                if (staffMsg) {
-                    const oldEmbed = staffMsg.embeds[0];
-                    const updatedEmbed = EmbedBuilder.from(oldEmbed)
-                        .setColor('#ed4245')
-                        .setTitle('🔄 Controproposta del Cliente')
-                        .addFields({ name: `Nuova disponibilità di <@${interaction.user.id}>`, value: userNewProposal });
-
-                    await staffMsg.edit({ embeds: [updatedEmbed] }).catch(() => {});
-                }
-            }
-        }
-
-        await interaction.editReply({ content: '✅ La tua nuova disponibilità è stata inviata e aggiornata direttamente nel pannello dello staff!' });
+        await interaction.editReply({ content: '✅ Nuovo orario inviato con successo all\'utente tramite messaggio privato (DM)!' });
         return;
     }
 
@@ -573,7 +435,557 @@ client.on('interactionCreate', async interaction => {
         }
         return;
     }
+
+    // 4. Gestione del menu a tendina delle FAQ
+    if (interaction.isStringSelectMenu() && interaction.customId === 'select_faq') {
+        const selected = interaction.values[0];
+
+        const faqTexts = {
+            faq_cos_e: {
+                title: "💡 Cos'è esattamente Gaming Relax?",
+                desc: "Siamo una community e uno spazio di riferimento in Italia dedicato agli appassionati di gaming, tech e soprattutto di tastiere custom. Collaboriamo con grafici professionisti per offrire design unici ed esclusivi."
+            },
+            faq_tastiere_tipo: {
+                title: "⌨️ Le tastiere custom sono già pronte o vanno assemblate?",
+                desc: "Trovi entrambe le opzioni! Offriamo sia configurazioni pronte all'uso curate nei minimi dettagli, sia guide, consigli e componentistica per chi vuole assemblare la propria tastiera da zero (switch, keycap, case, PCB)."
+            },
+            faq_design_grafico: {
+                title: "🎨 Posso richiedere un design grafico personalizzato?",
+                desc: "Assolutamente sì. Nel nostro server puoi entrare in contatto con i grafici del team per valutare progetti grafici su misura, concept esclusivi e colorway personalizzate."
+            },
+            faq_part_req: {
+                title: "🤝 Quali sono i requisiti minimi per fare una partnership?",
+                desc: "Cerchiamo principalmente server a tema gaming, tech, PC building o grafica con una community attiva e rispettosa. Non ci basiamo solo sui numeri: premiamo la qualità e l'interazione rispetto alle dimensioni del server."
+            },
+            faq_part_how: {
+                title: "📝 Come faccio a richiedere una partnership?",
+                desc: "È semplicissimo! Ti basta aprire un ticket nel canale #ticket o contattare direttamente un membro dello Staff Partnership, inviando il link d'invito permanente del tuo server e una breve descrizione."
+            },
+            faq_part_where: {
+                title: "📍 Dove viene pubblicata la partnership una volta accettata?",
+                desc: "Il vostro messaggio o banner promozionale verrà inserito nel nostro canale dedicato alle partnership, visibile a tutti i membri della community."
+            },
+            faq_staff_join: {
+                title: "💼 Como posso entrare a far parte dello staff?",
+                desc: "Quando abbiamo posizioni aperte (moderatori, helper, grafici, content creator), pubblichiamo gli annunci nel canale #annunci con tutte le istruzioni per candidarsi tramite apposito form o ticket."
+            },
+            faq_staff_age: {
+                title: "🎂 Ci sono requisiti d'età per entrare nello staff?",
+                desc: "Richiediamo una buona maturità, educazione, disponibilità e il rispetto delle regole del server. L'età minima viene specificata nei singoli bandi di reclutamento."
+            },
+            faq_giveaway_events: {
+                title: "🎁 Come posso partecipare ai giveaway e agli eventi?",
+                desc: "Basta tenere d'occhio il canale #giveaway e #eventi. Attiva le notifiche per non perderti nessuna estrazione o contest a premi!"
+            },
+            faq_ordine: {
+                title: "🛒 Come posso effettuare un ordine?",
+                desc: "Per effettuare un ordine su Gaming Relax, puoi aprire un ticket di supporto tramite il canale dedicato oppure seguire le indicazioni presenti sullo store. Il nostro staff ti guiderà passo dopo passo nella scelta delle specifiche e nella configurazione del prodotto."
+            },
+            faq_pagamenti: {
+                title: "💳 Quali metodi di pagamento accettate?",
+                desc: "Accettiamo esclusivamente i metodi di pagamento ufficiali indicati dallo staff all'interno del ticket di transazione. Non effettuare mai pagamenti verso utenti esterni o non verificati."
+            },
+            faq_tempi: {
+                title: "📦 Tempi di produzione e spedizione",
+                desc: "I prodotti custom e artigianali richiedono un tempo di lavorazione dedicato per garantire la massima qualità. I tempi variano in base alla coda di produzione e alla disponibilità dei materiali. Verrai comunque aggiornato dallo staff durante tutte le fasi."
+            },
+            faq_assistenza: {
+                title: "🛠️ Ho un problema con un prodotto, come faccio?",
+                desc: "Se riscontri un problema o un difetto, recati nella sezione ticket del server e apri un'apposita richiesta di supporto. Ricordati di fornire foto o video dettagliati del problema per permettere allo staff di aiutarti più velocemente."
+            }
+        };
+
+        const targetData = faqTexts[selected];
+        const embed = new EmbedBuilder()
+            .setColor('#2b2d31')
+            .setTitle(targetData.title)
+            .setDescription(targetData.desc)
+            .setFooter({ text: 'Gaming Relax | FAQ' })
+            .setTimestamp();
+
+        await interaction.reply({ embeds: [embed], ephemeral: true });
+        return;
+    }
+     
+    // 5. Command handling (Slash Commands)
+    if (interaction.isChatInputCommand()) {
+        const commandName = interaction.commandName;
+
+        const modCommands = ['warn', 'mute', 'timeout', 'kick', 'ban', 'unban', 'userinfo', 'purge'];
+        if (modCommands.includes(commandName)) {
+            await moderation.execute(interaction);
+            return;
+        }
+
+        if (commandName === 'setup-ticket') {
+            await setupCommand.execute(interaction);
+        } 
+        else if (commandName === 'setup-giveaway') {
+            const setupGw = require('./commands/setup-giveaway');
+            await setupGw.execute(interaction);
+        }
+        else if (commandName === 'setup-consulenze') {
+            await interaction.deferReply({ ephemeral: true });
+            await interaction.deleteReply().catch(() => {});
+
+            const embed = new EmbedBuilder()
+                .setColor('#2b2d31')
+                .setTitle('🖥️ | PRENOTAZIONE CONSULENZA & BUILD PC')
+                .setDescription(
+                    "Desideri assemblare un nuovo PC da gaming, potenziare la tua configurazione o hai bisogno di una consulenza tecnica approfondita con il nostro team?\n\n" +
+                    "📅 **Orari di Assistenza & Consulenza**\n" +
+                    "• Lunedì - Venerdì: 15:00 - 20:00\n" +
+                    "• Sabato - Domenica: 14:00 - 21:00\n\n" +
+                    "⚙️ **Come funziona?**\n" +
+                    "1. Clicca sul pulsante **Prenota** qui sotto.\n" +
+                    "2. Compila il modulo con la data, l'orario desiderato e i dettagli della tua richiesta.\n" +
+                    "3. Il nostro staff verificherà la disponibilità e ti confermerà l'appuntamento (tramite messaggio privato o proposta di un nuovo orario)."
+                )
+                .setFooter({ text: 'Gaming Relax | Servizio Consulenze Hardware' })
+                .setTimestamp();
+
+            const row = new ActionRowBuilder().addComponents(
+                new ButtonBuilder()
+                    .setCustomId('open_booking_modal')
+                    .setLabel('Prenota')
+                    .setStyle(ButtonStyle.Success)
+                    .setEmoji('📅')
+            );
+
+            await interaction.channel.send({
+                embeds: [embed],
+                components: [row]
+            });
+        }
+        else if (commandName === 'setup-reaction-roles') {
+            await interaction.deferReply({ ephemeral: true });
+            await interaction.deleteReply().catch(() => {});
+
+            const embed = new EmbedBuilder()
+                .setColor('#2b2d31')
+                .setTitle('🏷️ | GESTIONE RUOLI & NOTIFICHE')
+                .setDescription(
+                    "Benvenuto nel pannello di personalizzazione di Gaming Relax! Clicca sui pulsanti " +
+                    "qui sotto per scegliere i tuoi ruoli, personalizzare la tua esperienza e decidere quali notifiche ricevere.\n\n" +
+                    "⌨️ **Interessi & Community**\n" +
+                    "> ⌨️ **Keyboard Enthusiast** • Per veri appassionati e nerd delle tastiere meccaniche.\n" +
+                    "> 🛠️ **Modder / Builder** • Per chi assembla tastiere, lubrifica switch e fa modding.\n" +
+                    "> 🖥️ **Setup Master** • Per condividere e mostrare le foto della propria scrivania.\n" +
+                    "> 🎨 **Design Fan** • Per seguire da vicino i lavori grafici e i concept delle tastiere.\n\n" +
+                    "🛒 **Store & Novità**\n" +
+                    "> 🛒 **Store Updates** • Per ricevere notifiche immediate sui nuovi drop, colorway e prodotti nello store.\n" +
+                    "> 🏷️ **Sconti & Promo** • Per non perderti codici sconto e promozioni speciali sulle tastiere custom.\n\n" +
+                    "🎮 **Gaming**\n" +
+                    "> 🎮 **Gamer** • Per sbloccare la sezione dedicata al gaming.\n" +
+                    "> 🎯 **LFG** • Per ricevere o inviare notifiche quando si cerca un team in vocale.\n\n" +
+                    "📢 **Notifiche & Partnership**\n" +
+                    "> 📢 **Announcements Ping** • Per non perderti nessuna novità importante del server.\n" +
+                    "> 🎁 **Giveaway Ping** • Per essere taggato ad ogni nuovo giveaway o contest sullo store!\n" +
+                    "> 🤝 **Ping Partnership** • Per ricevere notifiche quando apriamo le candidature o annunciamo nuovi server partner."
+                )
+                .setFooter({ text: 'Gaming Relax | Self Roles' });
+
+            const row1 = new ActionRowBuilder().addComponents(
+                new ButtonBuilder().setCustomId('role_1540689703811031131').setLabel('Keyboard Enthusiast').setEmoji('⌨️').setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId('role_1540689800007258133').setLabel('Modder / Builder').setEmoji('🛠️').setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId('role_1540690176836378716').setLabel('Setup Master').setEmoji('🖥️').setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId('role_1540690277914640435').setLabel('Design Fan').setEmoji('🎨').setStyle(ButtonStyle.Secondary)
+            );
+
+            const row2 = new ActionRowBuilder().addComponents(
+                new ButtonBuilder().setCustomId('role_1540690363008688229').setLabel('Store Updates').setEmoji('🛒').setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId('role_1540690426284089404').setLabel('Sconti & Promo').setEmoji('🏷️').setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId('role_1540690534778019870').setLabel('Gamer').setEmoji('🎮').setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId('role_1540690606773506080').setLabel('LFG').setEmoji('🎯').setStyle(ButtonStyle.Secondary)
+            );
+
+            const row3 = new ActionRowBuilder().addComponents(
+                new ButtonBuilder().setCustomId('role_1540690712218304613').setLabel('Announcements').setEmoji('📢').setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId('role_1540690767750893660').setLabel('Giveaway').setEmoji('🎁').setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId('role_1540465358098534420').setLabel('Partnership').setEmoji('🤝').setStyle(ButtonStyle.Secondary)
+            );
+
+            await interaction.channel.send({
+                embeds: [embed],
+                components: [row1, row2, row3]
+            });
+        }
+        else if (commandName === 'annunci') {
+            const modal = new ModalBuilder()
+                .setCustomId('setup_panel_modal_annunci')
+                .setTitle('📢 Crea Annuncio');
+
+            const titleInput = new TextInputBuilder()
+                .setCustomId('panel_title')
+                .setLabel('Titolo del messaggio')
+                .setStyle(TextInputStyle.Short)
+                .setPlaceholder('Es: IMPORTANTE')
+                .setRequired(true);
+
+            const messageInput = new TextInputBuilder()
+                .setCustomId('panel_message')
+                .setLabel('Testo / Contenuto')
+                .setStyle(TextInputStyle.Paragraph)
+                .setPlaceholder('Scrivi qui il testo dell\'annuncio...')
+                .setRequired(true);
+
+            modal.addComponents(
+                new ActionRowBuilder().addComponents(titleInput),
+                new ActionRowBuilder().addComponents(messageInput)
+            );
+
+            await interaction.showModal(modal);
+        }
+        else if (commandName === 'regolamento') {
+            await interaction.deferReply({ ephemeral: true });
+            await interaction.deleteReply().catch(() => {});
+
+            const menu = new StringSelectMenuBuilder()
+                .setCustomId('select_regolamento')
+                .setPlaceholder('📜 Seleziona una sezione del regolamento...')
+                .addOptions([
+                    { label: '🎮 REGOLAMENTO — GAMING RELAX', value: 'reg_gen', description: 'Regole generali del server e della community' },
+                    { label: '🛒 REGOLAMENTO STORE — GAMING RELAX', value: 'reg_store', description: 'Condizioni di acquisto e pagamenti dello store' },
+                    { label: '🎨 ORDINI & PERSONALIZZAZIONI', value: 'reg_custom', description: 'Specifiche per tastiere custom e design' }
+                ]);
+
+            const embed = new EmbedBuilder()
+                .setColor('#2b2d31')
+                .setTitle('📖 Centro Regolamento & Informazioni — Gaming Relax')
+                .setDescription('Benvenuto nel centro regolamenti ufficiale di **Gaming Relax**.\n\nUsa il menu a tendina sottostante per visualizzare le regole relative alla community, allo store o alle personalizzazioni dei prodotti.')
+                .setFooter({ text: 'Gaming Relax | Regolamento Ufficiale' });
+
+            await interaction.channel.send({
+                embeds: [embed],
+                components: [new ActionRowBuilder().addComponents(menu)]
+            });
+        }
+        else if (commandName === 'faq') {
+            await interaction.deferReply({ ephemeral: true });
+            await interaction.deleteReply().catch(() => {});
+
+            const menu = new StringSelectMenuBuilder()
+                .setCustomId('select_faq')
+                .setPlaceholder('❓ Seleziona una domanda o un argomento...')
+                .addOptions([
+                    { label: '💡 Cos\'è esattamente Gaming Relax?', value: 'faq_cos_e', description: 'Scopri chi siamo e di cosa ci occupiamo' },
+                    { label: '⌨️ Tastiere pronte o da assemblare?', value: 'faq_tastiere_tipo', description: 'Informazioni sui nostri prodotti e componentistica' },
+                    { label: '🎨 Design grafico personalizzato', value: 'faq_design_grafico', description: 'Richiedi concept e colorway su misura' },
+                    { label: '🤝 Requisiti per le partnership', value: 'faq_part_req', description: 'Cosa cerchiamo nei server partner' },
+                    { label: '📝 Come richiedere una partnership', value: 'faq_part_how', description: 'Procedura per proporre una collaborazione' },
+                    { label: '📍 Dove vengono pubblicate le partnership', value: 'faq_part_where', description: 'Canale di visibilità dei partner' },
+                    { label: '💼 Entrare a far parte dello staff', value: 'faq_staff_join', description: 'Come candidarsi quando ci sono posizioni aperte' },
+                    { label: '🎂 Requisiti d\'età per lo staff', value: 'faq_staff_age', description: 'Criteri di maturità ed età minima' },
+                    { label: '🎁 Partecipare a giveaway ed eventi', value: 'faq_giveaway_events', description: 'Come non perderti estrazioni e contest' },
+                    { label: '🛒 Come effettuare un ordine', value: 'faq_ordine', description: 'Informazioni sulla procedura d\'acquisto' },
+                    { label: '💳 Metodi di pagamento accettati', value: 'faq_pagamenti', description: 'Metodi di pagamento validi' },
+                    { label: '📦 Tempi di produzione e spedizione', value: 'faq_tempi', description: 'Tempistiche di lavorazione e consegna' },
+                    { label: '🛠️ Problemi con un prodotto o assistenza', value: 'faq_assistenza', description: 'Come aprire un ticket di supporto' }
+                ]);
+
+            const embed = new EmbedBuilder()
+                .setColor('#2b2d31')
+                .setTitle('❓ Domande Frequenti (FAQ) — Gaming Relax')
+                .setDescription('Hai dubbi o domande? Seleziona una delle opzioni dal menu a tendina sottostante per leggere la risposta immediata.')
+                .setFooter({ text: 'Gaming Relax | Centro FAQ' });
+
+            await interaction.channel.send({
+                embeds: [embed],
+                components: [new ActionRowBuilder().addComponents(menu)]
+            });
+        }
+    }
+
+    // 6. Gestione Invio Modale (Annunci & Giveaway)
+    else if (interaction.isModalSubmit()) {
+        if (interaction.customId === 'setup_panel_modal_annunci') {
+            const title = interaction.fields.getTextInputValue('panel_title');
+            const messageText = interaction.fields.getTextInputValue('panel_message');
+
+            panelSetupCache.set(interaction.user.id, { type: 'annunci', title, messageText });
+
+            const channelSelect = new ChannelSelectMenuBuilder()
+                .setCustomId('select_panel_channel')
+                .setPlaceholder('Seleziona il canale in cui inviarlo (#canale)')
+                .addChannelTypes(ChannelType.GuildText)
+                .setMinValues(1)
+                .setMaxValues(1);
+
+            await interaction.reply({
+                content: '✅ Dati salvati con successo!\n📍 **Adesso seleziona il canale** in cui desideri pubblicare questo annuncio:',
+                components: [new ActionRowBuilder().addComponents(channelSelect)],
+                ephemeral: true
+            });
+        }
+        else if (interaction.customId === 'giveaway_setup_modal') {
+            const prize = interaction.fields.getTextInputValue('gw_prize');
+            const winnersCount = parseInt(interaction.fields.getTextInputValue('gw_winners')) || 1;
+            const durationValue = parseInt(interaction.fields.getTextInputValue('gw_duration_value')) || 10;
+            const durationUnit = interaction.fields.getTextInputValue('gw_duration_unit').toLowerCase().trim();
+            const customDesc = interaction.fields.getTextInputValue('gw_description');
+
+            let durationMs = 0;
+            if (durationUnit.startsWith('sec')) {
+                durationMs = durationValue * 1000;
+            } else if (durationUnit.startsWith('hour') || durationUnit.startsWith('or')) {
+                durationMs = durationValue * 60 * 60 * 1000;
+            } else {
+                durationMs = durationValue * 60 * 1000;
+            }
+
+            giveawaySetupCache.set(interaction.user.id, {
+                prize,
+                winnersCount,
+                durationMs,
+                customDesc
+            });
+
+            const channelSelect = new ChannelSelectMenuBuilder()
+                .setCustomId('select_giveaway_channel')
+                .setPlaceholder('📍 Seleziona il canale in cui pubblicare il giveaway')
+                .addChannelTypes(ChannelType.GuildText)
+                .setMinValues(1)
+                .setMaxValues(1);
+
+            await interaction.reply({
+                content: '✅ Dati salvati con successo!\n📍 **Adesso seleziona il canale** testuale in cui desideri lanciare il giveaway:',
+                components: [new ActionRowBuilder().addComponents(channelSelect)],
+                ephemeral: true
+            });
+        }
+    }
+
+    // 7. Selezione del Canale (Annunci o Giveaway)
+    else if (interaction.isChannelSelectMenu()) {
+        if (interaction.customId === 'select_panel_channel') {
+            const data = panelSetupCache.get(interaction.user.id);
+            if (!data) {
+                return interaction.reply({ content: '❌ Dati scaduti o non trovati. Riprova a digitare il comando.', ephemeral: true });
+            }
+
+            const targetChannelId = interaction.values[0];
+            const targetChannel = await client.channels.fetch(targetChannelId).catch(() => null);
+
+            if (!targetChannel) {
+                return interaction.reply({ content: '❌ Canale non valido o non trovato.', ephemeral: true });
+            }
+
+            panelSetupCache.delete(interaction.user.id);
+
+            try {
+                const logo = new AttachmentBuilder('./logo.png', { name: 'logo.png' });
+                const banner = new AttachmentBuilder('./benvenuto.jpg', { name: 'benvenuto.jpg' });
+
+                const embed = new EmbedBuilder()
+                    .setColor('#2b2d31')
+                    .setTitle(data.title)
+                    .setDescription(data.messageText)
+                    .setThumbnail('attachment://logo.png')
+                    .setImage('attachment://benvenuto.jpg')
+                    .setFooter({ text: 'Gaming Relax | Annunci Ufficiali' })
+                    .setTimestamp();
+
+                await targetChannel.send({
+                    embeds: [embed],
+                    files: [logo, banner]
+                });
+
+                await interaction.update({
+                    content: `✅ Pannello **Annuncio** pubblicato con successo in <#${targetChannelId}>!`,
+                    components: []
+                });
+
+            } catch (err) {
+                console.error('Errore durante l\'invio del pannello:', err);
+                await interaction.update({
+                    content: '❌ Si è verificato un errore. Assicurati che `logo.png` e `benvenuto.jpg` siano presenti nella cartella principale.',
+                    components: []
+                });
+            }
+        }
+        else if (interaction.customId === 'select_giveaway_channel') {
+            const data = giveawaySetupCache.get(interaction.user.id);
+            if (!data) {
+                return interaction.reply({ content: '❌ Dati scaduti o non trovati. Riprova a digitare il comando.', ephemeral: true });
+            }
+
+            const targetChannelId = interaction.values[0];
+            const targetChannel = await client.channels.fetch(targetChannelId).catch(() => null);
+
+            if (!targetChannel) {
+                return interaction.reply({ content: '❌ Canale non valido o non trovato.', ephemeral: true });
+            }
+
+            giveawaySetupCache.delete(interaction.user.id);
+
+            const endsAt = Date.now() + data.durationMs;
+            const timestampUnix = Math.floor(endsAt / 1000);
+
+            const embed = new EmbedBuilder()
+                .setColor('#5865F2')
+                .setTitle('🎉 GIVEAWAY - GAMING RELAX 🎉')
+                .setDescription(`${data.customDesc}\n\n` +
+                            `🎁 **Premio:** ${data.prize}\n` +
+                            `👑 **Vincitori:** ${data.winnersCount}\n` +
+                            `⏳ **Termina tra:** <t:${timestampUnix}:R>\n` +
+                            `👥 **Partecipanti:** 0`)
+                .setFooter({ text: `Ospitato da ${interaction.user.tag}` })
+                .setTimestamp();
+
+            const row = new ActionRowBuilder().addComponents(
+                new ButtonBuilder()
+                    .setCustomId('join_giveaway')
+                    .setLabel('Partecipa')
+                    .setStyle(ButtonStyle.Success)
+                    .setEmoji('🎉'),
+                new ButtonBuilder()
+                    .setCustomId('show_participants')
+                    .setLabel('Mostra Partecipanti')
+                    .setStyle(ButtonStyle.Secondary)
+                    .setEmoji('📋')
+            );
+
+            const gwMessage = await targetChannel.send({
+                embeds: [embed],
+                components: [row]
+            });
+
+            await interaction.update({
+                content: `✅ Giveaway pubblicato con successo in <#${targetChannelId}>!`,
+                components: []
+            });
+
+            const participants = new Set();
+            const collector = gwMessage.createMessageComponentCollector({ time: data.durationMs });
+
+            collector.on('collect', async i => {
+                if (i.customId === 'join_giveaway') {
+                    if (participants.has(i.user.id)) {
+                        participants.delete(i.user.id);
+                        await i.reply({ content: '❌ Hai rimosso la tua partecipazione al giveaway.', ephemeral: true });
+                    } else {
+                        participants.add(i.user.id);
+                        await i.reply({ content: '✅ Ti sei iscritto con successo al giveaway! Buona fortuna 🍀', ephemeral: true });
+                    }
+
+                    const currentEmbed = gwMessage.embeds[0];
+                    const updatedEmbed = EmbedBuilder.from(currentEmbed)
+                        .setDescription(currentEmbed.description.replace(/👥 \*\*Partecipanti:\*\* \d+/, `👥 **Partecipanti:** ${participants.size}`));
+
+                    await gwMessage.edit({ embeds: [updatedEmbed] }).catch(() => {});
+                } 
+                else if (i.customId === 'show_participants') {
+                    if (participants.size === 0) {
+                        return i.reply({ content: '📋 Al momento non ci sono partecipanti registrati.', ephemeral: true });
+                    }
+
+                    const participantsList = Array.from(participants).map(id => `<@${id}>`).join(', ');
+                    
+                    await i.reply({
+                        content: `📋 **Elenco Partecipanti Attuali (${participants.size}):**\n${participantsList}`,
+                        ephemeral: true
+                    });
+                }
+            });
+
+            collector.on('end', async () => {
+                const finalRow = new ActionRowBuilder().addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('join_giveaway')
+                        .setLabel('Terminato')
+                        .setStyle(ButtonStyle.Secondary)
+                        .setEmoji('🔒')
+                        .setDisabled(true),
+                    new ButtonBuilder()
+                        .setCustomId('show_participants')
+                        .setLabel('Mostra Partecipanti')
+                        .setStyle(ButtonStyle.Secondary)
+                        .setDisabled(false)
+                );
+
+                const participantsArray = Array.from(participants);
+                const currentEmbed = gwMessage.embeds[0];
+
+                if (participantsArray.length === 0) {
+                    const endedEmbed = EmbedBuilder.from(currentEmbed)
+                        .setColor('#ed4245')
+                        .setTitle('🎉 GIVEAWAY TERMINATO - GAMING RELAX 🎉')
+                        .setDescription(`🎁 **Premio:** ${data.prize}\n\n❌ Nessun partecipante valido registrato.`);
+
+                    await gwMessage.edit({ embeds: [endedEmbed], components: [finalRow] }).catch(() => {});
+                    return targetChannel.send('📢 Il giveaway è terminato, ma purtroppo non ci sono stati partecipanti.');
+                }
+
+                const winners = [];
+                const count = Math.min(data.winnersCount, participantsArray.length);
+                
+                for (let i = 0; i < count; i++) {
+                    const randomIndex = Math.floor(Math.random() * participantsArray.length);
+                    winners.push(participantsArray.splice(randomIndex, 1)[0]);
+                }
+
+                const winnersMentions = winners.map(id => `<@${id}>`).join(', ');
+
+                const endedEmbed = EmbedBuilder.from(currentEmbed)
+                    .setColor('#57f287')
+                    .setTitle('🎉 GIVEAWAY CONCLUSO - GAMING RELAX 🎉')
+                    .setDescription(`🎁 **Premio:** ${data.prize}\n\n🏆 **Vincitore/i:** ${winnersMentions}\n👥 **Totale Partecipanti:** ${participants.size}`);
+
+                await gwMessage.edit({ embeds: [endedEmbed], components: [finalRow] }).catch(() => {});
+                await targetChannel.send(`🎊 Congratulazioni ${winnersMentions}! Hai/avete vinto **${data.prize}**! Contatta lo staff per riscuotere il premio.`);
+            });
+        }
+    }
 });
 
-// Avvio del Bot
+client.once('ready', async () => {
+    console.log(`Bot online come ${client.user.tag}!`);
+    
+    // Registrazione automatica dei comandi Slash su Discord
+    const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_TOKEN);
+    await rest.put(Routes.applicationCommands(client.user.id), {
+        body: [
+            new SlashCommandBuilder().setName('setup-ticket').setDescription('Invia il pannello dei ticket'),
+            new SlashCommandBuilder().setName('setup-giveaway').setDescription('Crea un pannello interattivo per configurare un giveaway'),
+            new SlashCommandBuilder().setName('setup-reaction-roles').setDescription('Invia il pannello per auto-assegnarsi i ruoli tramite pulsanti'),
+            new SlashCommandBuilder().setName('setup-consulenze').setDescription('Invia il pannello fisso per la prenotazione di una consulenza PC personalizzata'),
+            new SlashCommandBuilder().setName('annunci').setDescription('Crea e invia un pannello di annunci personalizzato'),
+            new SlashCommandBuilder().setName('regolamento').setDescription('Invia il pannello fisso del regolamento nel canale corrente'),
+            new SlashCommandBuilder().setName('faq').setDescription('Visualizza le risposte alle domande frequenti (FAQ)'),
+            new SlashCommandBuilder().setName('purge').setDescription('Elimina messaggi in massa').addIntegerOption(o => o.setName('quantità').setDescription('Numero di messaggi (1-100)').setRequired(true)),
+            new SlashCommandBuilder().setName('userinfo').setDescription('Visualizza le informazioni di un utente').addUserOption(o => o.setName('utente').setDescription('Utente da analizzare'))
+        ]
+    });
+
+    // -------------------------------------------------------------
+    // SISTEMA DI AUTO-ELIMINAZIONE TICKET CHIUSI (Dopo 2 mesi)
+    // -------------------------------------------------------------
+    const CATEGORIA_CHIUSI_ID = '1540379857064558622';
+    const DUE_MESI_IN_MS = 60 * 24 * 60 * 60 * 1000; // 60 giorni in millisecondi
+
+    setInterval(async () => {
+        try {
+            for (const [guildId, guild] of client.guilds.cache) {
+                const categoria = guild.channels.cache.get(CATEGORIA_CHIUSI_ID);
+                if (!categoria) continue;
+
+                const adesso = Date.now();
+                const canaliChiusi = guild.channels.cache.filter(c => c.parentId === CATEGORIA_CHIUSI_ID);
+
+                for (const [id, channel] of canaliChiusi) {
+                    const etaCanale = adesso - channel.createdTimestamp;
+
+                    if (etaCanale > DUE_MESI_IN_MS) {
+                        await channel.delete('Eliminazione automatica: ticket chiuso da oltre 2 mesi.');
+                        console.log(`[AUTO-CLEAN] Eliminato il ticket archiviato: ${channel.name}`);
+                    }
+                }
+            }
+        } catch (error) {
+            console.error('Errore durante la pulizia automatica dei ticket chiusi:', error);
+        }
+    }, 24 * 60 * 60 * 1000); // Controlla ogni 24 ore
+});
+
+// Legge il token dalle variabili d'ambiente di Railway
 client.login(process.env.DISCORD_TOKEN);
