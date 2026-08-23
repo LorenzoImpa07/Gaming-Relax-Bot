@@ -146,9 +146,16 @@ client.on('interactionCreate', async interaction => {
                 .setEmoji('🕒')
         );
 
-        await staffChannel.send({
+        const staffMessage = await staffChannel.send({
             embeds: [staffEmbed],
             components: [staffRow]
+        });
+
+        // Salviamo l'ID del messaggio staff in una cache globale o mappa per poterlo aggiornare in seguito dai DM
+        if (!global.staffBookingMessages) global.staffBookingMessages = new Map();
+        global.staffBookingMessages.set(interaction.user.id, {
+            messageId: staffMessage.id,
+            channelId: STAFF_BOOKING_CHANNEL_ID
         });
 
         await interaction.editReply({ content: '✅ La tua richiesta di prenotazione è stata inviata con successo allo staff! Ti ricontatteranno presto.' });
@@ -213,22 +220,153 @@ client.on('interactionCreate', async interaction => {
         return;
     }
 
-    // 5. Invio del modale con il nuovo orario da parte dello staff -> Manda DM all'utente
+    // 5. Invio del modale con il nuovo orario da parte dello staff -> Manda DM all'utente CON I 2 PULSANTI (Accetta / Stabilisci nuovo orario)
     if (interaction.isModalSubmit() && interaction.customId.startsWith('submit_reschedule_')) {
         const targetUserId = interaction.customId.replace('submit_reschedule_', '');
         const customMessage = interaction.fields.getTextInputValue('new_time_text');
 
         await interaction.deferReply({ ephemeral: true });
 
+        // Aggiorniamo il pannello nel canale staff per indicare che è stata fatta una controproposta
+        if (global.staffBookingMessages && global.staffBookingMessages.has(targetUserId)) {
+            const data = global.staffBookingMessages.get(targetUserId);
+            const staffChannel = await client.channels.fetch(data.channelId).catch(() => null);
+            if (staffChannel) {
+                const staffMsg = await staffChannel.messages.fetch(data.messageId).catch(() => null);
+                if (staffMsg) {
+                    const oldEmbed = staffMsg.embeds[0];
+                    const updatedEmbed = EmbedBuilder.from(oldEmbed)
+                        .setColor('#fee75c')
+                        .setTitle('🕒 In attesa di conferma (Controproposta Staff)')
+                        .addFields({ name: 'Proposta Staff', value: customMessage });
+                    await staffMsg.edit({ embeds: [updatedEmbed] }).catch(() => {});
+                }
+            }
+        }
+
         try {
             const targetUser = await client.users.fetch(targetUserId);
-            await targetUser.send(`🕒 **Gaming Relax | Aggiornamento Prenotazione**\nLo staff ha visionato la tua richiesta di consulenza e ti propone questo orario/modifica:\n\n> *"${customMessage}"*\n\nContatta lo staff o rispondi nei canali dedicati per confermare.`);
+            
+            // Creiamo i 2 pulsanti per l'utente in DM
+            const userActionRow = new ActionRowBuilder().addComponents(
+                new ButtonBuilder()
+                    .setCustomId('user_accept_reschedule')
+                    .setLabel('Accetta')
+                    .setStyle(ButtonStyle.Success)
+                    .setEmoji('✅'),
+                new ButtonBuilder()
+                    .setCustomId('user_new_time_reschedule')
+                    .setLabel('Stabilisci nuovo orario')
+                    .setStyle(ButtonStyle.Danger)
+                    .setEmoji('📅')
+            );
+
+            await targetUser.send({
+                content: `🕒 **Gaming Relax | Aggiornamento Prenotazione**\nLo staff ha visionato la tua richiesta e ti propone questo orario:\n\n> *"${customMessage}"*\n\nScegli un'opzione qui sotto:`,
+                components: [userActionRow]
+            });
         } catch (err) {
             console.error('Impossibile inviare il DM all\'utente:', err);
             return interaction.editReply({ content: '⚠️ Orario inviato, ma non è stato possibile inviare il DM all\'utente (potrebbe avere i messaggi privati chiusi).' });
         }
 
-        await interaction.editReply({ content: '✅ Nuovo orario inviato con successo all\'utente tramite messaggio privato (DM)!' });
+        await interaction.editReply({ content: '✅ Nuovo orario inviato con successo all\'utente in DM con i pulsanti di risposta!' });
+        return;
+    }
+
+    // 6. L'utente clicca "Accetta" in DM alla proposta dello staff
+    if (interaction.isButton() && interaction.customId === 'user_accept_reschedule') {
+        await interaction.deferUpdate();
+
+        // Disabilitiamo i pulsanti nel DM dell'utente
+        const disabledRow = new ActionRowBuilder().addComponents(
+            ButtonBuilder.from(interaction.message.components[0].components[0]).setDisabled(true).setStyle(ButtonStyle.Secondary),
+            ButtonBuilder.from(interaction.message.components[0].components[1]).setDisabled(true).setStyle(ButtonStyle.Secondary)
+        );
+
+        await interaction.message.edit({
+            content: '🎉 **Hai accettato la proposta dello staff!** L\'appuntamento è confermato.',
+            components: [disabledRow]
+        });
+
+        // Aggiorniamo il pannello nel canale staff
+        if (global.staffBookingMessages && global.staffBookingMessages.has(interaction.user.id)) {
+            const data = global.staffBookingMessages.get(interaction.user.id);
+            const staffChannel = await client.channels.fetch(data.channelId).catch(() => null);
+            if (staffChannel) {
+                const staffMsg = await staffChannel.messages.fetch(data.messageId).catch(() => null);
+                if (staffMsg) {
+                    const oldEmbed = staffMsg.embeds[0];
+                    const updatedEmbed = EmbedBuilder.from(oldEmbed)
+                        .setColor('#57f287')
+                        .setTitle('✅ Consulenza Confermata (Orario Accettato dal Cliente)')
+                        .addFields({ name: 'Stato Finale', value: `Il cliente <@${interaction.user.id}> ha accettato la proposta!` });
+                    
+                    const disabledStaffRow = new ActionRowBuilder().addComponents(
+                        ButtonBuilder.from(staffMsg.components[0].components[0]).setDisabled(true),
+                        ButtonBuilder.from(staffMsg.components[0].components[1]).setDisabled(true)
+                    );
+
+                    await staffMsg.edit({ embeds: [updatedEmbed], components: [disabledStaffRow] }).catch(() => {});
+                }
+            }
+        }
+        return;
+    }
+
+    // 7. L'utente clicca "Stabilisci nuovo orario" in DM -> Apre il modale per far scrivere la sua preferenza
+    if (interaction.isButton() && interaction.customId === 'user_new_time_reschedule') {
+        const modal = new ModalBuilder()
+            .setCustomId('user_submit_new_time_modal')
+            .setTitle('📅 Proponi la tua disponibilità');
+
+        const userTimeInput = new TextInputBuilder()
+            .setCustomId('user_preferred_time')
+            .setLabel('Quando sei libero?')
+            .setStyle(TextInputStyle.Short)
+            .setPlaceholder('Es: Preferisco giovedì alle 18:00')
+            .setRequired(true)
+            .setMaxLength(200);
+
+        modal.addComponents(new ActionRowBuilder().addComponents(userTimeInput));
+        await interaction.showModal(modal);
+        return;
+    }
+
+    // 8. L'utente invia il modale con il suo nuovo orario -> Aggiorna il messaggio in DM e aggiorna in automatico il canale staff
+    if (interaction.isModalSubmit() && interaction.customId === 'user_submit_new_time_modal') {
+        await interaction.deferReply({ ephemeral: true });
+
+        const userNewProposal = interaction.fields.getTextInputValue('user_preferred_time');
+
+        // Aggiorniamo il messaggio in DM dell'utente disabilitando i pulsanti
+        try {
+            const disabledRow = new ActionRowBuilder().addComponents(
+                ButtonBuilder.from(interaction.message.components[0].components[0]).setDisabled(true),
+                ButtonBuilder.from(interaction.message.components[0].components[1]).setDisabled(true)
+            );
+            await interaction.message.edit({ components: [disabledRow] });
+        } catch (e) {}
+
+        // Aggiorniamo in automatico il pannello nel canale staff
+        if (global.staffBookingMessages && global.staffBookingMessages.has(interaction.user.id)) {
+            const data = global.staffBookingMessages.get(interaction.user.id);
+            const staffChannel = await client.channels.fetch(data.channelId).catch(() => null);
+            if (staffChannel) {
+                const staffMsg = await staffChannel.messages.fetch(data.messageId).catch(() => null);
+                if (staffMsg) {
+                    const oldEmbed = staffMsg.embeds[0];
+                    const updatedEmbed = EmbedBuilder.from(oldEmbed)
+                        .setColor('#ed4245')
+                        .setTitle('🔄 Controproposta del Cliente')
+                        .addFields({ name: `Nuova disponibilità di <@${interaction.user.id}>`, value: userNewProposal });
+
+                    await staffMsg.edit({ embeds: [updatedEmbed] }).catch(() => {});
+                }
+            }
+        }
+
+        await interaction.editReply({ content: '✅ La tua nuova disponibilità è stata inviata e aggiornata direttamente nel pannello dello staff!' });
         return;
     }
 
@@ -573,7 +711,7 @@ client.on('interactionCreate', async interaction => {
                     "> 🖥️ **Setup Master** • Per condividere e mostrare le foto della propria scrivania.\n" +
                     "> 🎨 **Design Fan** • Per seguire da vicino i lavori grafici e i concept delle tastiere.\n\n" +
                     "🛒 **Store & Novità**\n" +
-                    "> 🛒 **Store Updates** • Per ricevere notifiche immediate sui nuovi drop, colorway e prodotti nello store.\n" +
+                    "> 🛒 **Store Updates** • Per ricevere notifiche immediate sui novos drop, colorway e prodotti nello store.\n" +
                     "> 🏷️ **Sconti & Promo** • Per non perderti codici sconto e promozioni speciali sulle tastiere custom.\n\n" +
                     "🎮 **Gaming**\n" +
                     "> 🎮 **Gamer** • Per sbloccare la sezione dedicata al gaming.\n" +
