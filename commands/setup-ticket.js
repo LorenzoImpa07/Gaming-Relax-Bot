@@ -2,6 +2,12 @@ const { EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder } = require('dis
 
 module.exports = {
     async execute(interaction) {
+        // 1. Rispondiamo subito all'interazione in modo invisibile per evitare il timeout
+        await interaction.reply({
+            content: '✅ Pannello dei ticket inviato con successo!',
+            ephemeral: true
+        });
+
         // Pannello unico che unisce tutte le sezioni in un unico messaggio
         const panelEmbed = new EmbedBuilder()
             .setColor('#8A2BE2')
@@ -52,16 +58,10 @@ module.exports = {
                 ])
         );
 
-        // Invia il pannello pulito nel canale senza lasciare il tag del comando
+        // 2. Invia il pannello pulito nel canale
         await interaction.channel.send({
             embeds: [panelEmbed],
             components: [ticketMenu]
-        });
-
-        // Risponde in modo invisibile all'utente che ha digitato il comando per chiudere l'interazione
-        await interaction.reply({
-            content: '✅ Pannello dei ticket inviato con successo!',
-            ephemeral: true
         });
     }
 };
