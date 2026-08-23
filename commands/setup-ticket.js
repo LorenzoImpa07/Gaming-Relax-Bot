@@ -12,9 +12,9 @@ module.exports = {
                 '━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
                 '👤 **Account**\n' +
                 'Seleziona la categoria più adatta per ricevere supporto sul tuo account:\n' +
-                '• ❌ **Reset password:** Se hai dimenticato la password.\n' +
-                '• 💎 **Segnala un Bug:** Se hai trovato un Bug diccelo subito.\n' +
-                '• 🔌 **Supporto registrazione:** Se hai problemi con la registrazione.\n\n' +
+                '• ❌ **Reset password:** Se hai dimenticato la password dello store.\n' +
+                '• 💎 **Segnala un Bug:** Se hai trovato un Bug segnalalo subito.\n' +
+                '• 🔌 **Supporto registrazione:** Se hai problemi con la registrazione nello store.\n\n' +
                 '━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
                 '🛒 **Store**\n' +
                 'Seleziona la categoria più adatta per ricevere supporto con il nostro Store:\n' +
