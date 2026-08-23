@@ -1,5 +1,7 @@
 const { ChannelType, PermissionFlagsBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require('discord.js');
 
+const STAFF_ROLE_ID = '1540464907433156769';
+
 module.exports = {
     async execute(interaction) {
         if (!interaction.isStringSelectMenu()) return;
@@ -24,7 +26,7 @@ module.exports = {
 
         const ticketType = labels[val] || 'Supporto';
         
-        // Nome del canale basato sul tipo e sul nome utente (senza la parola "ticket")
+        // Nome del canale basato sul tipo e sul nome utente
         const channelName = `${ticketType}-${member.user.username}`.toLowerCase().replace(/[^a-z0-9-_]/g, '');
 
         // Definizione degli ID categoria
@@ -38,7 +40,7 @@ module.exports = {
             const ticketChannel = await guild.channels.create({
                 name: channelName,
                 type: ChannelType.GuildText,
-                parent: targetCategoryId, // Assegna il canale alla categoria corretta
+                parent: targetCategoryId,
                 permissionOverwrites: [
                     { id: guild.id, deny: [PermissionFlagsBits.ViewChannel] },
                     { id: member.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] }
@@ -48,7 +50,7 @@ module.exports = {
             const welcomeEmbed = new EmbedBuilder()
                 .setColor('#8A2BE2')
                 .setTitle(`🎫 Ticket: ${ticketType.replace('-', ' ')}`)
-                .setDescription(`Benvenuto <@${member.id}>!\n\nHai aperto un ticket per: **${ticketType.replace('-', ' ')}**.\nDescrivi il tuo problema o la tua richiesta qui sotto: lo Staff ti risponderà il prima possibile.\n\n👤 **Preso in carica da:** *Nessuno*`);
+                .setDescription(`Benvenuto <@${member.id}>! (<@&${STAFF_ROLE_ID}>)\n\nHai aperto un ticket per: **${ticketType.replace('-', ' ')}**.\nDescrivi il tuo problema o la tua richiesta qui sotto: lo Staff ti risponderà il prima possibile.\n\n👤 **Preso in carica da:** *Nessuno*`);
 
             // Bottoni: Prendi in Carica (Verde) + Chiudi Ticket (Rosso)
             const actionRow = new ActionRowBuilder().addComponents(
@@ -83,8 +85,9 @@ module.exports = {
                 componentsArray.push(roleMenu);
             }
 
+            // Pinga sia l'utente che il ruolo staff nel messaggio iniziale del canale
             await ticketChannel.send({ 
-                content: `<@${member.id}>`, 
+                content: `<@${member.id}> | <@&${STAFF_ROLE_ID}>`, 
                 embeds: [welcomeEmbed], 
                 components: componentsArray 
             });
