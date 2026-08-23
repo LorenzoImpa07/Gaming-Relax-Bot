@@ -2,6 +2,9 @@ const { EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder } = require('dis
 
 module.exports = {
     async execute(interaction) {
+        // Blocca subito il timeout dei 3 secondi di Discord
+        await interaction.deferReply({ ephemeral: true });
+
         // Pannello unico che unisce tutte le sezioni in un unico messaggio
         const panelEmbed = new EmbedBuilder()
             .setColor('#8A2BE2')
@@ -52,10 +55,12 @@ module.exports = {
                 ])
         );
 
-        // Risponde immediatamente all'interazione inviando il pannello
-        await interaction.reply({
+        // Invia il pannello nel canale usando il canale stesso e chiude la risposta invisibile
+        await interaction.channel.send({
             embeds: [panelEmbed],
             components: [ticketMenu]
         });
+
+        await interaction.editReply({ content: '✅ Pannello inviato con successo!', components: [] });
     }
 };
