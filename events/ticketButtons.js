@@ -20,7 +20,8 @@ module.exports = {
 
             if (!oldEmbed) return;
 
-            const staffMention = `<@&${STAFF_ROLE_ID}> (<@${staffMember.id}>)`;
+            // Lascia solo l'utente dello staff che ha cliccato, senza il ruolo
+            const staffMention = `<@${staffMember.id}>`;
 
             const updatedEmbed = EmbedBuilder.from(oldEmbed)
                 .setDescription(oldEmbed.description.replace('*Nessuno*', staffMention));
