@@ -520,6 +520,10 @@ client.on('interactionCreate', async interaction => {
         if (commandName === 'setup-ticket') {
             await setupCommand.execute(interaction);
         } 
+        else if (commandName === 'tessera') {
+            const tesseraCommand = require('./commands/tessera');
+            await tesseraCommand.execute(interaction);
+        }
         else if (commandName === 'setup-giveaway') {
             const setupGw = require('./commands/setup-giveaway');
             await setupGw.execute(interaction);
@@ -946,6 +950,30 @@ client.once('ready', async () => {
     await rest.put(Routes.applicationCommands(client.user.id), {
         body: [
             new SlashCommandBuilder().setName('setup-ticket').setDescription('Invia il pannello dei ticket'),
+            new SlashCommandBuilder()
+                .setName('tessera')
+                .setDescription('Gestisci la tessera digitale dello staff')
+                .addSubcommand(sub =>
+                    sub.setName('crea')
+                        .setDescription('Crea o aggiorna la tessera per un membro dello staff')
+                        .addUserOption(opt => opt.setName('utente').setDescription('Lo staffer').setRequired(true))
+                        .addStringOption(opt => 
+                            opt.setName('team')
+                                .setDescription('Team di appartenenza')
+                                .setRequired(true)
+                                .addChoices(
+                                    { name: 'Amministrazione', value: 'Amministrazione' },
+                                    { name: 'Moderazione', value: 'Moderazione' },
+                                    { name: 'Builder', value: 'Builder' },
+                                    { name: 'Eventi', value: 'Eventi' }
+                                ))
+                        .addStringOption(opt => opt.setName('grado').setDescription('Nome del grado').setRequired(true))
+                )
+                .addSubcommand(sub =>
+                    sub.setName('rimuovi')
+                        .setDescription('Rimuove la tessera dello staffer')
+                        .addUserOption(opt => opt.setName('utente').setDescription('Lo staffer').setRequired(true))
+                ),
             new SlashCommandBuilder().setName('setup-giveaway').setDescription('Crea un pannello interattivo per configurare un giveaway'),
             new SlashCommandBuilder().setName('setup-reaction-roles').setDescription('Invia il pannello per auto-assegnarsi i ruoli tramite pulsanti'),
             new SlashCommandBuilder().setName('setup-consulenze').setDescription('Invia il pannello fisso per la prenotazione di una consulenza PC personalizzata'),
