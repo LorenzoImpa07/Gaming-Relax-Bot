@@ -1,5 +1,14 @@
-const { Client, GatewayIntentBits, Partials, REST, Routes, SlashCommandBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder, ChannelSelectMenuBuilder, ChannelType, EmbedBuilder, AttachmentBuilder, StringSelectMenuBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const { Client, GatewayIntentBits, Partials, REST, Routes, SlashCommandBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder, ChannelSelectMenuBuilder, ChannelType, EmbedBuilder, AttachmentBuilder, StringSelectMenuBuilder, ButtonBuilder, ButtonStyle, PermissionFlagsBits } = require('discord.js');
 const fs = require('fs');
+const http = require('http');
+
+// -------------------------------------------------------------
+// SERVER HTTP (Keep-Alive per Web Service su Render)
+// -------------------------------------------------------------
+http.createServer((req, res) => {
+    res.write("Bot Gaming Relax online!");
+    res.end();
+}).listen(process.env.PORT || 3000);
 
 const client = new Client({
     intents: [
@@ -17,6 +26,7 @@ const ticketButtons = require('./events/ticketButtons');
 const guildMemberAdd = require('./events/guildMemberAdd'); 
 const setupCommand = require('./commands/setup-ticket');
 const moderation = require('./events/moderation');
+const ticketManageCommand = require('./commands/ticket-manage');
 
 // Mappe temporanee per memorizzare i dati dei pannelli e delle recensioni
 const panelSetupCache = new Map();
@@ -105,7 +115,7 @@ client.on('interactionCreate', async interaction => {
         return;
     }
 
-    // 2. L'utente invia il Modale di prenotazione -> Invia il resoconto nel canale staff ID: 1540889598039957624
+    // 2. L'utente invia il Modale di prenotazione -> Invia il resoconto nel canale staff
     if (interaction.isModalSubmit() && interaction.customId === 'submit_booking_modal') {
         await interaction.deferReply({ ephemeral: true });
 
@@ -159,7 +169,7 @@ client.on('interactionCreate', async interaction => {
     if (interaction.isButton() && interaction.customId.startsWith('accept_booking_')) {
         const targetUserId = interaction.customId.replace('accept_booking_', '');
         
-        if (!interaction.member.permissions.has('ManageMessages')) {
+        if (!interaction.member.permissions.has(PermissionFlagsBits.ManageMessages)) {
             return interaction.reply({ content: '❌ Non hai i permessi per gestire le prenotazioni.', ephemeral: true });
         }
 
@@ -178,7 +188,6 @@ client.on('interactionCreate', async interaction => {
 
         await interaction.message.edit({ embeds: [updatedEmbed], components: [disabledRow] });
 
-        // Manda il DM all'utente
         try {
             const targetUser = await client.users.fetch(targetUserId);
             await targetUser.send(`🎉 **Gaming Relax | Prenotazione Confermata!**\nIl tuo appuntamento per la consulenza PC è stato **accettato** dallo staff. Ti aspettiamo nel server all'orario concordato!`);
@@ -192,7 +201,7 @@ client.on('interactionCreate', async interaction => {
     if (interaction.isButton() && interaction.customId.startsWith('reschedule_booking_')) {
         const targetUserId = interaction.customId.replace('reschedule_booking_', '');
 
-        if (!interaction.member.permissions.has('ManageMessages')) {
+        if (!interaction.member.permissions.has(PermissionFlagsBits.ManageMessages)) {
             return interaction.reply({ content: '❌ Non hai i permessi per gestire le prenotazioni.', ephemeral: true });
         }
 
@@ -236,7 +245,6 @@ client.on('interactionCreate', async interaction => {
     // GESTIONE SISTEMA RECENSIONI TICKET (Stelle, Modale e Invio)
     // -------------------------------------------------------------
     
-    // A. Selezione delle stelle dal menu a tendina in DM
     if (interaction.isStringSelectMenu() && interaction.customId === 'review_stars_select') {
         const selectedStars = interaction.values[0];
         
@@ -266,7 +274,6 @@ client.on('interactionCreate', async interaction => {
         return;
     }
 
-    // B. Apertura del Modale per inserire il commento della recensione
     if (interaction.isButton() && interaction.customId === 'open_review_modal') {
         const modal = new ModalBuilder()
             .setCustomId('submit_review_modal')
@@ -285,7 +292,6 @@ client.on('interactionCreate', async interaction => {
         return;
     }
 
-    // C. Invio del Modale di recensione e pubblicazione nel canale dedicato
     if (interaction.isModalSubmit() && interaction.customId === 'submit_review_modal') {
         await interaction.deferReply({ ephemeral: true });
 
@@ -390,7 +396,7 @@ client.on('interactionCreate', async interaction => {
                 title: "🎮 REGOLAMENTO — GAMING RELAX (Parte 2)",
                 desc: "**7. Truffe e comportamenti sospetti**\n• Sono severamente vietate truffe, tentativi di frode e impersonificazione dello staff.\n• Segnala immediatamente allo staff eventuali utenti o comportamenti sospetti.\n• Non condividere password, codici di verifica o dati sensibili con nessuno.\n\n" +
                       "**8. Contenuti vietati**\n• Non sono consentiti contenuti illegali, NSFW, violenti o comunque inappropriati.\n• È vietata la condivisione di malware, link sospetti o file potenzialmente dannosi.\n• Non condividere informazioni personali proprie o di altri utenti.\n\n" +
-                      "**9. Staff**\n• Le indicazioni dello staff devono essere rispettate.\n• In caso di problemi con una decisione dello staff, utilizza i canali appropriati per presentare un reclamo.\n• Non discutere pubblicamente provvedimenti o sanzioni.\n\n" +
+                      "**9. Staff**\n• Le indicazioni dello staff devono essere rispettate.\n• In caso di problemi con una decisione dello staff, utilizza i canali appropriati per presentare un reclamo.\n• Non me discussioni pubbliche su provvedimenti o sanzioni.\n\n" +
                       "**10. Sanzioni**\nIl mancato rispetto del regolamento può comportare, in base alla gravità del comportamento:\n⚠️ Avvertimento\n🔇 Timeout / mute\n🚫 Espulsione dal server\n🔨 Ban permanente\n*Lo staff si riserva il diritto di intervenire anche in caso di comportamenti non esplicitamente descritti nel regolamento.*" +
                       "\n\n**11. Accettazione del regolamento**\nEntrando e partecipando al server Gaming Relax, accetti di rispettare questo regolamento. Grazie per far parte di Gaming Relax. 🎮⌨️"
             },
@@ -466,7 +472,7 @@ client.on('interactionCreate', async interaction => {
                 desc: "Il vostro messaggio o banner promozionale verrà inserito nel nostro canale dedicato alle partnership, visibile a tutti i membri della community."
             },
             faq_staff_join: {
-                title: "💼 Como posso entrare a far parte dello staff?",
+                title: "💼 Come posso entrare a far parte dello staff?",
                 desc: "Quando abbiamo posizioni aperte (moderatori, helper, grafici, content creator), pubblichiamo gli annunci nel canale #annunci con tutte le istruzioni per candidarsi tramite apposito form o ticket."
             },
             faq_staff_age: {
@@ -517,7 +523,10 @@ client.on('interactionCreate', async interaction => {
             return;
         }
 
-        if (commandName === 'setup-ticket') {
+        if (commandName === 'ticket') {
+            await ticketManageCommand.execute(interaction);
+        }
+        else if (commandName === 'setup-ticket') {
             await setupCommand.execute(interaction);
         } 
         else if (commandName === 'setup-giveaway') {
@@ -945,6 +954,7 @@ client.once('ready', async () => {
     const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_TOKEN);
     await rest.put(Routes.applicationCommands(client.user.id), {
         body: [
+            ticketManageCommand.data.toJSON(),
             new SlashCommandBuilder().setName('setup-ticket').setDescription('Invia il pannello dei ticket'),
             new SlashCommandBuilder().setName('setup-giveaway').setDescription('Crea un pannello interattivo per configurare un giveaway'),
             new SlashCommandBuilder().setName('setup-reaction-roles').setDescription('Invia il pannello per auto-assegnarsi i ruoli tramite pulsanti'),
@@ -987,5 +997,5 @@ client.once('ready', async () => {
     }, 24 * 60 * 60 * 1000); // Controlla ogni 24 ore
 });
 
-// Legge il token dalle variabili d'ambiente di Railway
+// Legge il token dalle variabili d'ambiente di Render
 client.login(process.env.DISCORD_TOKEN);
