@@ -997,5 +997,5 @@ client.once('ready', async () => {
     }, 24 * 60 * 60 * 1000); // Controlla ogni 24 ore
 });
 
-// Legge il token dalle variabili d'ambiente di Render
+// Legge il token dalle variabili d'ambiente di Render[cite: 3]
 client.login(process.env.DISCORD_TOKEN);
