@@ -1,6 +1,7 @@
 const { Client, GatewayIntentBits, Partials, REST, Routes, SlashCommandBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder, ChannelSelectMenuBuilder, ChannelType, EmbedBuilder, AttachmentBuilder, StringSelectMenuBuilder, ButtonBuilder, ButtonStyle, PermissionFlagsBits } = require('discord.js');
 const fs = require('fs');
 const http = require('http');
+const path = require('path');
 
 // -------------------------------------------------------------
 // SERVER HTTP (Keep-Alive per Web Service su Render)
@@ -27,11 +28,82 @@ const guildMemberAdd = require('./events/guildMemberAdd');
 const setupCommand = require('./commands/setup-ticket');
 const moderation = require('./events/moderation');
 const ticketManageCommand = require('./commands/ticket-manage');
+const socialConfigCommand = require('./commands/social-config');
 
 // Mappe temporanee per memorizzare i dati dei pannelli e delle recensioni
 const panelSetupCache = new Map();
 const giveawaySetupCache = new Map();
 global.clientReviewCache = new Map(); // Cache globale per le recensioni dei ticket
+
+// -------------------------------------------------------------
+// GESTIONE CONFIGURAZIONE & NOTIFICHE VIDEO SOCIAL
+// -------------------------------------------------------------
+const configPath = path.join(__dirname, 'config.json');
+
+function loadConfig() {
+    if (fs.existsSync(configPath)) {
+        try {
+            return JSON.parse(fs.readFileSync(configPath, 'utf8'));
+        } catch (error) {
+            console.error('Errore nella lettura del file config.json:', error);
+        }
+    }
+    return {};
+}
+
+/**
+ * Funzione per inviare la notifica del video nei rispettivi canali configurati
+ * @param {Client} client - Istanza del client Discord
+ * @param {string} platform - Piattaforma ('tiktok', 'instagram', 'youtube')
+ * @param {Object} videoData - Dati del video { title, url, thumbnail }
+ */
+async function sendVideoNotification(client, platform, videoData) {
+    const config = loadConfig();
+    const socialConfig = config.socials?.[platform];
+    if (!socialConfig) return;
+
+    const channel = await client.channels.fetch(socialConfig.channelId).catch(() => null);
+    if (!channel) return;
+
+    const roleId = '1540361370149724240';
+
+    const platformInfo = {
+        tiktok: { name: 'TikTok', color: '#000000', emoji: '🎬' },
+        instagram: { name: 'Instagram', color: '#E1306C', emoji: '📸' },
+        youtube: { name: 'YouTube', color: '#FF0000', emoji: '▶️' }
+    };
+
+    const currentPlatform = platformInfo[platform] || { name: 'Social', color: '#2b2d31', emoji: '🚀' };
+
+    const embed = new EmbedBuilder()
+        .setColor(currentPlatform.color)
+        .setTitle(`${currentPlatform.emoji} Nuovo video su ${currentPlatform.name}!`)
+        .setDescription(`**${videoData.title}**\n\nUn nuovo contenuto è appena stato pubblicato. Corri a vederlo!`)
+        .addFields(
+            { name: '🔗 Link diretto', value: `[Guarda il video su ${currentPlatform.name}](${videoData.url})` }
+        )
+        .setTimestamp()
+        .setFooter({ text: 'Gaming Relax • Video Notifications', iconURL: client.user.displayAvatarURL() });
+
+    if (videoData.thumbnail) {
+        embed.setImage(videoData.thumbnail);
+    }
+
+    const button = new ButtonBuilder()
+        .setLabel(`Guarda su ${currentPlatform.name}`)
+        .setStyle(ButtonStyle.Link)
+        .setURL(videoData.url);
+
+    const row = new ActionRowBuilder().addComponents(button);
+
+    await channel.send({
+        content: `<@&${roleId}> È uscito un nuovo video!`,
+        embeds: [embed],
+        components: [row]
+    });
+}
+
+module.exports = { sendVideoNotification };
 
 // -------------------------------------------------------------
 // GESTIONE EVENTO INGRESSO UTENTE (Benvenuto & Ruolo automatico)
@@ -526,6 +598,9 @@ client.on('interactionCreate', async interaction => {
         if (commandName === 'ticket') {
             await ticketManageCommand.execute(interaction);
         }
+        else if (commandName === 'social-config') {
+            await socialConfigCommand.execute(interaction);
+        }
         else if (commandName === 'setup-ticket') {
             await setupCommand.execute(interaction);
         } 
@@ -955,6 +1030,7 @@ client.once('ready', async () => {
     await rest.put(Routes.applicationCommands(client.user.id), {
         body: [
             ticketManageCommand.data.toJSON(),
+            socialConfigCommand.data.toJSON(),
             new SlashCommandBuilder().setName('setup-ticket').setDescription('Invia il pannello dei ticket'),
             new SlashCommandBuilder().setName('setup-giveaway').setDescription('Crea un pannello interattivo per configurare un giveaway'),
             new SlashCommandBuilder().setName('setup-reaction-roles').setDescription('Invia il pannello per auto-assegnarsi i ruoli tramite pulsanti'),
@@ -997,5 +1073,5 @@ client.once('ready', async () => {
     }, 24 * 60 * 60 * 1000); // Controlla ogni 24 ore
 });
 
-// Legge il token dalle variabili d'ambiente di Render[cite: 3]
+// Legge il token dalle variabili d'ambiente di Render
 client.login(process.env.DISCORD_TOKEN);
