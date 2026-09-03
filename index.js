@@ -79,6 +79,10 @@ async function sendVideoNotification(client, platform, videoData) {
         .setColor(currentPlatform.color)
         .setTitle(`${currentPlatform.emoji} Nuovo video su ${currentPlatform.name}!`)
         .setDescription(`**${videoData.title}**\n\nUn nuovo contenuto è appena stato pubblicato. Corri a vederlo!`)
+        .setAuthor({
+            name: "Gaming Relax",
+            iconURL: "https://raw.githubusercontent.com/tuo-repo/Gaming-Relax-Bot-main/main/benvenuto.jpg"
+        })
         .addFields(
             { name: '🔗 Link diretto', value: `[Guarda il video su ${currentPlatform.name}](${videoData.url})` }
         )
@@ -657,7 +661,7 @@ client.on('interactionCreate', async interaction => {
                     "> 🖥️ **Setup Master** • Per condividere e mostrare le foto della propria scrivania.\n" +
                     "> 🎨 **Design Fan** • Per seguire da vicino i lavori grafici e i concept delle tastiere.\n\n" +
                     "🛒 **Store & Novità**\n" +
-                    "> 🛒 **Store Updates** • Per ricevere notifiche immediate sui nuovi drop, colorway e prodotti nello store.\n" +
+                    "> 🛒 **Store Updates** • Per ricevere notifiche immediate sui nouveaux drop, colorway e prodotti nello store.\n" +
                     "> 🏷️ **Sconti & Promo** • Per non perderti codici sconto e promozioni speciali sulle tastiere custom.\n\n" +
                     "🎮 **Gaming**\n" +
                     "> 🎮 **Gamer** • Per sbloccare la sezione dedicata al gaming.\n" +
@@ -1042,6 +1046,47 @@ client.once('ready', async () => {
             new SlashCommandBuilder().setName('userinfo').setDescription('Visualizza le informazioni di un utente').addUserOption(o => o.setName('utente').setDescription('Utente da analizzare'))
         ]
     });
+
+    // -------------------------------------------------------------
+    // TASK PERIODICO: CONTROLLO E NOTIFICA NUOVO VIDEO TIKTOK
+    // -------------------------------------------------------------
+    setInterval(async () => {
+        try {
+            const nuovoVideo = await controllaNuovoVideoTikTok(); 
+
+            if (nuovoVideo) {
+                const canaleId = 'ID_DEL_CANALE_DISCORD';
+                const canale = await client.channels.fetch(canaleId).catch(() => null);
+                if (!canale) return;
+
+                const embed = new EmbedBuilder()
+                    .setColor('#000000')
+                    .setTitle("🎬 NUOVO VIDEO SU TIKTOK!")
+                    .setDescription(nuovoVideo.titolo)
+                    .setImage(nuovoVideo.thumbnailUrl)
+                    .setAuthor({
+                        name: "Gaming Relax",
+                        iconURL: "https://raw.githubusercontent.com/tuo-repo/Gaming-Relax-Bot-main/main/benvenuto.jpg"
+                    })
+                    .setTimestamp();
+
+                const row = new ActionRowBuilder().addComponents(
+                    new ButtonBuilder()
+                        .setLabel('Guarda su TikTok')
+                        .setStyle(ButtonStyle.Link)
+                        .setURL(nuovoVideo.url)
+                );
+
+                await canale.send({ 
+                    content: "@everyone Nuovo video online!",
+                    embeds: [embed], 
+                    components: [row] 
+                });
+            }
+        } catch (error) {
+            console.error("Errore durante il controllo dei video TikTok:", error);
+        }
+    }, 10 * 60 * 1000);
 
     // -------------------------------------------------------------
     // SISTEMA DI AUTO-ELIMINAZIONE TICKET CHIUSI (Dopo 2 mesi)
