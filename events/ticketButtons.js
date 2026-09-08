@@ -38,7 +38,7 @@ module.exports = {
             
             const selectedRole = interaction.values[0];
             const roleNames = {
-                cand_helper: 'Helper',
+                cand_consulente: 'Consulente',
                 cand_mod: 'Mod',
                 cand_grafico: 'Grafico',
                 cand_smm: 'Social Media Manager',
@@ -158,7 +158,6 @@ module.exports = {
                                 .setTitle('📝 Valuta la tua esperienza')
                                 .setDescription('Grazie per aver aperto un ticket su **Gaming Relax**!\n\n1️⃣ Prima seleziona il numero di stelle dal menu a tendina.\n2️⃣ Poi clicca sul bottone per aprire il modulo e inserire il tuo **commento sulla gestione del ticket**.');
 
-                            // FORZIAMO DIRETTAMENTE L'ID DI CHI HA CLICCATO IL PULSANTE DI CHIUSURA (interaction.user.id)
                             const stafferIdToUse = interaction.user.id;
 
                             if (typeof clientReviewCache !== 'undefined') {
@@ -208,7 +207,6 @@ module.exports = {
                     .setFooter({ text: 'Gaming Relax • Sistema Gestione Ticket', iconURL: guild.iconURL() || null })
                     .setTimestamp();
 
-                // 1. Invia il transcript con allegato nel canale designato
                 if (TRANSCRIPT_CHANNEL_ID) {
                     const transcriptChannel = guild.channels.cache.get(TRANSCRIPT_CHANNEL_ID);
                     if (transcriptChannel) {
@@ -219,12 +217,10 @@ module.exports = {
                     }
                 }
 
-                // 2. Sposta il canale nella categoria archivio
                 if (ARCHIVE_CATEGORY_ID) {
                     await channel.setParent(ARCHIVE_CATEGORY_ID).catch(() => {});
                 }
 
-                // 3. Rimuovi COMPLETAMENTE la visione e la scrittura all'utente che ha aperto il ticket
                 if (ticketOpenerId) {
                     await channel.permissionOverwrites.edit(ticketOpenerId, { 
                         ViewChannel: false, 
@@ -232,7 +228,6 @@ module.exports = {
                     }).catch(() => {});
                 }
 
-                // 4. Rimuovi i bottoni di gestione dal pannello nel ticket
                 const lastMessages = await channel.messages.fetch({ limit: 10 });
                 const panelMsg = lastMessages.find(m => m.author.id === interaction.client.user.id && m.components.length > 0);
                 if (panelMsg) {
