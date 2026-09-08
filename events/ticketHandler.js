@@ -75,7 +75,7 @@ module.exports = {
                         .setCustomId('candidature_role_menu')
                         .setPlaceholder('Seleziona il ruolo per cui ti candidi...')
                         .addOptions([
-                            { label: 'Helper', value: 'cand_helper', emoji: '🛡️' },
+                            { label: 'Consulente', value: 'cand_consulente', emoji: '💼' },
                             { label: 'Mod', value: 'cand_mod', emoji: '⚔️' },
                             { label: 'Grafico', value: 'cand_grafico', emoji: '🎨' },
                             { label: 'Social Media Manager', value: 'cand_smm', emoji: '📱' },
