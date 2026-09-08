@@ -85,7 +85,33 @@ module.exports = {
         // 3. PULSANTE "COMPILATO" (Grigio - Candidatura)
         // -------------------------------------------------------------
         if (interaction.isButton() && interaction.customId === 'submit_application_done') {
-            await interaction.reply({
+            await interaction.deferUpdate();
+
+            const message = interaction.message;
+            const oldRow = message.components[1]; // La riga coi due bottoni (Tally + Compilato)
+
+            if (oldRow) {
+                // Ricostruisce i bottoni disattivando il tasto "Compilato"
+                const updatedRow = new ActionRowBuilder().addComponents(
+                    new ButtonBuilder()
+                        .setLabel('Compila Modulo Candidatura')
+                        .setStyle(ButtonStyle.Link)
+                        .setURL(TALLY_FORM_LINK)
+                        .setEmoji('🌐'),
+                    new ButtonBuilder()
+                        .setCustomId('submit_application_done')
+                        .setLabel('Modulo Inviato & Notificato')
+                        .setStyle(ButtonStyle.Secondary)
+                        .setEmoji('✅')
+                        .setDisabled(true)
+                );
+
+                await message.edit({
+                    components: [message.components[0], updatedRow]
+                }).catch(() => {});
+            }
+
+            await interaction.followUp({
                 content: '✅ Hai segnalato allo staff di aver completato il modulo! Verrai ricontrollato a breve.',
                 flags: [MessageFlags.Ephemeral]
             });
