@@ -5,6 +5,9 @@ const ARCHIVE_CATEGORY_ID = '1540379857064558622';
 const TRANSCRIPT_CHANNEL_ID = '1540380023930748969';
 const STAFF_ROLE_ID = '1540464907433156769';
 
+// Link predefinito per il modulo di candidatura
+const TALLY_FORM_LINK = 'https://tally.so/r/D48bZR';
+
 module.exports = {
     async execute(interaction) {
         if (!interaction.isButton() && !interaction.isStringSelectMenu()) return;
@@ -20,9 +23,7 @@ module.exports = {
 
             if (!oldEmbed) return;
 
-            // Lascia solo l'utente dello staff che ha cliccato, senza il ruolo
             const staffMention = `<@${staffMember.id}>`;
-
             const updatedEmbed = EmbedBuilder.from(oldEmbed)
                 .setDescription(oldEmbed.description.replace('*Nessuno*', staffMention));
 
@@ -51,21 +52,53 @@ module.exports = {
 
             if (!oldEmbed) return;
 
+            // Aggiorna l'embed aggiungendo il ruolo scelto
             const updatedEmbed = EmbedBuilder.from(oldEmbed)
                 .setDescription(
                     oldEmbed.description + 
                     `\n\n📌 **Ruolo selezionato:** \`${chosenRoleName}\``
                 );
 
+            // Crea i bottoni: il link a Tally + il pulsante grigio per confermare la compilazione
+            const actionRowButtons = new ActionRowBuilder().addComponents(
+                new ButtonBuilder()
+                    .setLabel('Compila Modulo Candidatura')
+                    .setStyle(ButtonStyle.Link)
+                    .setURL(TALLY_FORM_LINK)
+                    .setEmoji('🌐'),
+                new ButtonBuilder()
+                    .setCustomId('submit_application_done')
+                    .setLabel('Compilato')
+                    .setStyle(ButtonStyle.Secondary)
+                    .setEmoji('✔️')
+            );
+
+            // Mantiene i bottoni originali sopra e mette i nuovi pulsanti di candidatura sotto
             await message.edit({ 
                 embeds: [updatedEmbed], 
-                components: message.components.length > 1 ? [message.components[0]] : [] 
+                components: [message.components[0], actionRowButtons] 
             });
             return;
         }
 
         // -------------------------------------------------------------
-        // 3. PULSANTE "CHIUDI TICKET" (Rosso) & ARCHIVIAZIONE SICURA + RECENSIONE DM
+        // 3. PULSANTE "COMPILATO" (Grigio - Candidatura)
+        // -------------------------------------------------------------
+        if (interaction.isButton() && interaction.customId === 'submit_application_done') {
+            await interaction.reply({
+                content: '✅ Hai segnalato allo staff di aver completato il modulo! Verrai ricontrollato a breve.',
+                flags: [MessageFlags.Ephemeral]
+            });
+
+            // Invia un messaggio pubblico nel canale del ticket per notificare lo staff
+            await interaction.channel.send({
+                content: `🔔 L'utente <@${interaction.user.id}> ha completato e inviato il modulo di candidatura! <@&${STAFF_ROLE_ID}>`
+            });
+            return;
+        }
+
+        // -------------------------------------------------------------
+        // 4. PULSANTE "CHIUDI TICKET" (Rosso) & ARCHIVIAZIONE SICURA + RECENSIONE DM
         // -------------------------------------------------------------
         if (interaction.isButton() && interaction.customId === 'close_ticket') {
             await interaction.reply({ 
@@ -77,11 +110,9 @@ module.exports = {
             const guild = interaction.guild;
 
             try {
-                // Recupera i messaggi per analizzarli e stilare il transcript
                 const fetchedMessages = await channel.messages.fetch({ limit: 100 });
                 const messageList = Array.from(fetchedMessages.values()).reverse();
 
-                // Trova il messaggio iniziale del bot nel ticket per estrarre l'utente che lo ha aperto
                 const firstMsg = messageList.find(m => m.author.id === interaction.client.user.id && m.embeds.length > 0);
                 const welcomeEmbed = firstMsg ? firstMsg.embeds[0] : null;
 
@@ -99,7 +130,6 @@ module.exports = {
                     }
                 }
 
-                // Fallback di sicurezza: se non trovato dal testo, cerca nei permessi del canale
                 if (!ticketOpenerId) {
                     const permissionOverwrites = channel.permissionOverwrites.cache;
                     for (const [id, overwrite] of permissionOverwrites) {
@@ -125,7 +155,6 @@ module.exports = {
                     if (matchRole) roleSelected = matchRole[1];
                 }
 
-                // --- INVIO DEL PANNELLO RECENSIONE IN DM ALL'UTENTE ---
                 if (ticketOpenerId) {
                     try {
                         const ticketOwnerUser = await guild.members.fetch(ticketOpenerId).catch(() => null);
@@ -178,7 +207,6 @@ module.exports = {
                     }
                 }
 
-                // Genera la trascrizione testuale completa
                 const formattedTranscript = messageList
                     .filter(m => !m.author.bot || m.content.length > 0)
                     .map(m => {
