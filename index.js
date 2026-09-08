@@ -29,6 +29,7 @@ const setupCommand = require('./commands/setup-ticket');
 const moderation = require('./events/moderation');
 const ticketManageCommand = require('./commands/ticket-manage');
 const socialConfigCommand = require('./commands/social-config');
+const setupStoreCommand = require('./commands/setup-store');
 
 // Mappe temporanee per memorizzare i dati dei pannelli e delle recensioni
 const panelSetupCache = new Map();
@@ -605,6 +606,9 @@ client.on('interactionCreate', async interaction => {
         else if (commandName === 'social-config') {
             await socialConfigCommand.execute(interaction);
         }
+        else if (commandName === 'setup-store') {
+            await setupStoreCommand.execute(interaction);
+        }
         else if (commandName === 'setup-ticket') {
             await setupCommand.execute(interaction);
         } 
@@ -1035,6 +1039,7 @@ client.once('ready', async () => {
         body: [
             ticketManageCommand.data.toJSON(),
             socialConfigCommand.data.toJSON(),
+            setupStoreCommand.data.toJSON(),
             new SlashCommandBuilder().setName('setup-ticket').setDescription('Invia il pannello dei ticket'),
             new SlashCommandBuilder().setName('setup-giveaway').setDescription('Crea un pannello interattivo per configurare un giveaway'),
             new SlashCommandBuilder().setName('setup-reaction-roles').setDescription('Invia il pannello per auto-assegnarsi i ruoli tramite pulsanti'),
@@ -1046,47 +1051,6 @@ client.once('ready', async () => {
             new SlashCommandBuilder().setName('userinfo').setDescription('Visualizza le informazioni di un utente').addUserOption(o => o.setName('utente').setDescription('Utente da analizzare'))
         ]
     });
-
-    // -------------------------------------------------------------
-    // TASK PERIODICO: CONTROLLO E NOTIFICA NUOVO VIDEO TIKTOK
-    // -------------------------------------------------------------
-    setInterval(async () => {
-        try {
-            const nuovoVideo = await controllaNuovoVideoTikTok(); 
-
-            if (nuovoVideo) {
-                const canaleId = 'ID_DEL_CANALE_DISCORD';
-                const canale = await client.channels.fetch(canaleId).catch(() => null);
-                if (!canale) return;
-
-                const embed = new EmbedBuilder()
-                    .setColor('#000000')
-                    .setTitle("🎬 NUOVO VIDEO SU TIKTOK!")
-                    .setDescription(nuovoVideo.titolo)
-                    .setImage(nuovoVideo.thumbnailUrl)
-                    .setAuthor({
-                        name: "Gaming Relax",
-                        iconURL: "https://raw.githubusercontent.com/tuo-repo/Gaming-Relax-Bot-main/main/benvenuto.jpg"
-                    })
-                    .setTimestamp();
-
-                const row = new ActionRowBuilder().addComponents(
-                    new ButtonBuilder()
-                        .setLabel('Guarda su TikTok')
-                        .setStyle(ButtonStyle.Link)
-                        .setURL(nuovoVideo.url)
-                );
-
-                await canale.send({ 
-                    content: "@everyone Nuovo video online!",
-                    embeds: [embed], 
-                    components: [row] 
-                });
-            }
-        } catch (error) {
-            console.error("Errore durante il controllo dei video TikTok:", error);
-        }
-    }, 10 * 60 * 1000);
 
     // -------------------------------------------------------------
     // SISTEMA DI AUTO-ELIMINAZIONE TICKET CHIUSI (Dopo 2 mesi)
@@ -1118,5 +1082,5 @@ client.once('ready', async () => {
     }, 24 * 60 * 60 * 1000); // Controlla ogni 24 ore
 });
 
-// Legge il token dalle variabili d'ambiente di Render
+// Legge il token dalle variabili d'ambiente
 client.login(process.env.DISCORD_TOKEN);
