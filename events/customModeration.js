@@ -1,7 +1,7 @@
 const { EmbedBuilder } = require('discord.js');
 
 // ID del canale in cui inviare i log delle azioni dello staff (sostituisci con il tuo ID)
-const STAFF_LOG_CHANNEL_ID = 'IL_TUO_CANALE_LOG_STAFF_ID';
+const STAFF_LOG_CHANNEL_ID = '1547214650653933659';
 
 // Mappa temporanea per memorizzare i warn degli utenti
 const userWarnings = new Map();
