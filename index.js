@@ -602,9 +602,25 @@ client.on('interactionCreate', async interaction => {
     if (interaction.isChatInputCommand()) {
         const commandName = interaction.commandName;
 
-        const modCommands = ['warn', 'mute', 'timeout', 'kick', 'ban', 'unban', 'userinfo', 'purge'];
+        const modCommands = ['mute', 'timeout', 'kick', 'ban', 'unban', 'userinfo', 'purge'];
         if (modCommands.includes(commandName)) {
             await moderation.execute(interaction);
+            return;
+        }
+
+        if (commandName === 'warn') {
+            const targetMember = interaction.options.getMember('utente');
+            const reason = interaction.options.getString('motivo') || 'Nessun motivo specificato';
+
+            if (!targetMember) {
+                return interaction.reply({ content: '❌ Utente non trovato nel server.', ephemeral: true });
+            }
+
+            if (targetMember.id === interaction.user.id) {
+                return interaction.reply({ content: '❌ Non puoi auto-ammonirti.', ephemeral: true });
+            }
+
+            await customModeration.handleWarning(interaction, targetMember, reason);
             return;
         }
 
@@ -1064,6 +1080,11 @@ client.once('ready', async () => {
             new SlashCommandBuilder().setName('annunci').setDescription('Crea e invia un pannello di annunci personalizzato'),
             new SlashCommandBuilder().setName('regolamento').setDescription('Invia il pannello fisso del regolamento nel canale corrente'),
             new SlashCommandBuilder().setName('faq').setDescription('Visualizza le risposte alle domande frequenti (FAQ)'),
+            new SlashCommandBuilder()
+                .setName('warn')
+                .setDescription('Ammonisce un utente nel server')
+                .addUserOption(o => o.setName('utente').setDescription('Utente da ammonire').setRequired(true))
+                .addStringOption(o => o.setName('motivo').setDescription('Motivo dell\'avvertimento').setRequired(false)),
             new SlashCommandBuilder().setName('unwarn').setDescription('Rimuove un warn a un utente').addUserOption(o => o.setName('utente').setDescription('Utente a cui rimuovere il warn').setRequired(true)),
             new SlashCommandBuilder().setName('purge').setDescription('Elimina messaggi in massa').addIntegerOption(o => o.setName('quantità').setDescription('Numero di messaggi (1-100)').setRequired(true)),
             new SlashCommandBuilder().setName('userinfo').setDescription('Visualizza le informazioni di un utente').addUserOption(o => o.setName('utente').setDescription('Utente da analizzare'))
