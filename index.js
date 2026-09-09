@@ -26,7 +26,7 @@ const ticketHandler = require('./events/ticketHandler');
 const ticketButtons = require('./events/ticketButtons');
 const guildMemberAdd = require('./events/guildMemberAdd'); 
 const setupCommand = require('./commands/setup-ticket');
-const moderation = require('./events/moderation');
+const moderationCommands = require('./commands/moderation-commands');
 const ticketManageCommand = require('./commands/ticket-manage');
 const socialConfigCommand = require('./commands/social-config');
 const setupStoreCommand = require('./commands/setup-store');
@@ -542,7 +542,7 @@ client.on('interactionCreate', async interaction => {
             },
             faq_design_grafico: {
                 title: "🎨 Posso richiedere un design grafico personalizzato?",
-                desc: "Assolutamente sì. Nel nostro server puoi entrare in contatto con i grafici del team per valutare progetti grafici su misura, concept esclusivi e colorway personalizzate."
+                desc: "Assolutamente sì. Nel nosso server puoi entrare in contatto con i grafici del team per valutare progetti grafici su misura, concept esclusivi e colorway personalizzate."
             },
             faq_part_req: {
                 title: "🤝 Quali sono i requisiti minimi per fare una partnership?",
@@ -602,9 +602,9 @@ client.on('interactionCreate', async interaction => {
     if (interaction.isChatInputCommand()) {
         const commandName = interaction.commandName;
 
-        const modCommands = ['mute', 'timeout', 'kick', 'ban', 'unban', 'userinfo', 'purge'];
-        if (modCommands.includes(commandName)) {
-            await moderation.execute(interaction);
+        const advancedModCommands = ['ban', 'unban', 'kick', 'timeout', 'purge', 'userinfo'];
+        if (advancedModCommands.includes(commandName)) {
+            await moderationCommands.execute(interaction);
             return;
         }
 
@@ -1086,8 +1086,7 @@ client.once('ready', async () => {
                 .addUserOption(o => o.setName('utente').setDescription('Utente da ammonire').setRequired(true))
                 .addStringOption(o => o.setName('motivo').setDescription('Motivo dell\'avvertimento').setRequired(false)),
             new SlashCommandBuilder().setName('unwarn').setDescription('Rimuove un warn a un utente').addUserOption(o => o.setName('utente').setDescription('Utente a cui rimuovere il warn').setRequired(true)),
-            new SlashCommandBuilder().setName('purge').setDescription('Elimina messaggi in massa').addIntegerOption(o => o.setName('quantità').setDescription('Numero di messaggi (1-100)').setRequired(true)),
-            new SlashCommandBuilder().setName('userinfo').setDescription('Visualizza le informazioni di un utente').addUserOption(o => o.setName('utente').setDescription('Utente da analizzare'))
+            ...moderationCommands.data.map(cmd => cmd.toJSON())
         ]
     });
 
