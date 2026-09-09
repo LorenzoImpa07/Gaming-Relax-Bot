@@ -43,6 +43,14 @@ module.exports = {
             .addStringOption(o => o.setName('motivo').setDescription('Motivo del timeout').setRequired(false))
             .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers),
 
+        // UNTIMEOUT (Rimuove il timeout)
+        new SlashCommandBuilder()
+            .setName('untimeout')
+            .setDescription('Rimuove il timeout a un utente')
+            .addUserOption(o => o.setName('utente').setDescription('Utente a cui rimuovere il timeout').setRequired(true))
+            .addStringOption(o => o.setName('motivo').setDescription('Motivo della rimozione').setRequired(false))
+            .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers),
+
         // PURGE (Eliminazione messaggi)
         new SlashCommandBuilder()
             .setName('purge')
@@ -69,7 +77,6 @@ module.exports = {
             if (!targetMember.bannable) return interaction.reply({ content: '❌ Non posso bannare questo utente (potrebbe avere ruoli superiori ai miei).', ephemeral: true });
 
             await targetMember.ban({ reason });
-            // Invia il log nel canale staff condiviso
             await customModeration.logStaffAction(interaction.guild, interaction.user, 'BAN', targetMember.user, reason);
 
             return interaction.reply({ content: `🔨 L'utente **${targetMember.user.tag}** è stato bannato con successo. Motivo: *${reason}*`, ephemeral: true });
@@ -82,7 +89,6 @@ module.exports = {
 
             try {
                 const bannedUser = await interaction.guild.members.unban(userId, reason);
-                // Invia il log nel canale staff condiviso
                 await customModeration.logStaffAction(interaction.guild, interaction.user, 'UNBAN', bannedUser, reason);
                 return interaction.reply({ content: `✅ L'utente **${bannedUser.tag}** è stato sbannato con successo.`, ephemeral: true });
             } catch (error) {
@@ -99,7 +105,6 @@ module.exports = {
             if (!targetMember.kickable) return interaction.reply({ content: '❌ Non posso espellere questo utente.', ephemeral: true });
 
             await targetMember.kick(reason);
-            // Invia il log nel canale staff condiviso
             await customModeration.logStaffAction(interaction.guild, interaction.user, 'KICK', targetMember.user, reason);
 
             return interaction.reply({ content: `👢 L'utente **${targetMember.user.tag}** è stato espulso. Motivo: *${reason}*`, ephemeral: true });
@@ -126,11 +131,30 @@ module.exports = {
 
             try {
                 await targetMember.timeout(durationMs, reason);
-                // Invia il log nel canale staff condiviso
                 await customModeration.logStaffAction(interaction.guild, interaction.user, 'TIMEOUT', targetMember.user, `${reason} (${amount} ${unit})`);
                 return interaction.reply({ content: `🔇 L'utente **${targetMember.user.tag}** è stato messo in timeout per **${amount} ${unit}**. Motivo: *${reason}*`, ephemeral: true });
             } catch (error) {
                 return interaction.reply({ content: '❌ Errore durante l\'applicazione del timeout.', ephemeral: true });
+            }
+        }
+
+        // --- UNTIMEOUT ---
+        if (commandName === 'untimeout') {
+            const targetMember = interaction.options.getMember('utente');
+            const reason = interaction.options.getString('motivo') || 'Nessun motivo specificato';
+
+            if (!targetMember) return interaction.reply({ content: '❌ Utente non trovato.', ephemeral: true });
+
+            if (!targetMember.isCommunicationDisabled()) {
+                return interaction.reply({ content: '❌ L\'utente selezionato non ha alcun timeout attivo.', ephemeral: true });
+            }
+
+            try {
+                await targetMember.timeout(null, reason);
+                await customModeration.logStaffAction(interaction.guild, interaction.user, 'UNTIMEOUT', targetMember.user, reason);
+                return interaction.reply({ content: `🔊 Il timeout è stato rimosso con successo all'utente **${targetMember.user.tag}**.`, ephemeral: true });
+            } catch (error) {
+                return interaction.reply({ content: '❌ Errore durante la rimozione del timeout.', ephemeral: true });
             }
         }
 
@@ -144,7 +168,6 @@ module.exports = {
             await interaction.deferReply({ ephemeral: true });
             try {
                 const deleted = await interaction.channel.bulkDelete(amount, true);
-                // Invia il log nel canale staff condiviso anche per la pulizia dei messaggi
                 await customModeration.logStaffAction(interaction.guild, interaction.user, 'PURGE', interaction.user, `Eliminati ${deleted.size} messaggi nel canale <#${interaction.channel.id}>`);
                 return interaction.editReply({ content: `🧹 Eliminati con successo **${deleted.size}** messaggi.` });
             } catch (error) {
