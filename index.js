@@ -542,7 +542,7 @@ client.on('interactionCreate', async interaction => {
             },
             faq_design_grafico: {
                 title: "🎨 Posso richiedere un design grafico personalizzato?",
-                desc: "Assolutamente sì. Nel nosso server puoi entrare in contatto con i grafici del team per valutare progetti grafici su misura, concept esclusivi e colorway personalizzate."
+                desc: "Assolutamente sì. Nel nostro server puoi entrare in contatto con i grafici del team per valutare progetti grafici su misura, concept esclusivi e colorway personalizzate."
             },
             faq_part_req: {
                 title: "🤝 Quali sono i requisiti minimi per fare una partnership?",
@@ -602,7 +602,7 @@ client.on('interactionCreate', async interaction => {
     if (interaction.isChatInputCommand()) {
         const commandName = interaction.commandName;
 
-        const advancedModCommands = ['ban', 'unban', 'kick', 'timeout', 'purge', 'userinfo'];
+        const advancedModCommands = ['ban', 'unban', 'kick', 'timeout', 'untimeout', 'purge', 'userinfo'];
         if (advancedModCommands.includes(commandName)) {
             await moderationCommands.execute(interaction);
             return;
