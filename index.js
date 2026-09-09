@@ -30,6 +30,7 @@ const moderation = require('./events/moderation');
 const ticketManageCommand = require('./commands/ticket-manage');
 const socialConfigCommand = require('./commands/social-config');
 const setupStoreCommand = require('./commands/setup-store');
+const customModeration = require('./events/customModeration'); // Importa la moderazione custom
 
 // Mappe temporanee per memorizzare i dati dei pannelli e delle recensioni
 const panelSetupCache = new Map();
@@ -109,6 +110,13 @@ async function sendVideoNotification(client, platform, videoData) {
 }
 
 module.exports = { sendVideoNotification };
+
+// -------------------------------------------------------------
+// GESTIONE EVENTO MESSAGGIO (Anti-Mass Mention)
+// -------------------------------------------------------------
+client.on('messageCreate', async message => {
+    await customModeration.handleMessage(message);
+});
 
 // -------------------------------------------------------------
 // GESTIONE EVENTO INGRESSO UTENTE (Benvenuto & Ruolo automatico)
@@ -600,6 +608,15 @@ client.on('interactionCreate', async interaction => {
             return;
         }
 
+        if (commandName === 'unwarn') {
+            const targetMember = interaction.options.getMember('utente');
+            if (!targetMember) {
+                return interaction.reply({ content: '❌ Utente non trovato nel server.', ephemeral: true });
+            }
+            await customModeration.handleUnwarn(interaction, targetMember);
+            return;
+        }
+
         if (commandName === 'ticket') {
             await ticketManageCommand.execute(interaction);
         }
@@ -1047,6 +1064,7 @@ client.once('ready', async () => {
             new SlashCommandBuilder().setName('annunci').setDescription('Crea e invia un pannello di annunci personalizzato'),
             new SlashCommandBuilder().setName('regolamento').setDescription('Invia il pannello fisso del regolamento nel canale corrente'),
             new SlashCommandBuilder().setName('faq').setDescription('Visualizza le risposte alle domande frequenti (FAQ)'),
+            new SlashCommandBuilder().setName('unwarn').setDescription('Rimuove un warn a un utente').addUserOption(o => o.setName('utente').setDescription('Utente a cui rimuovere il warn').setRequired(true)),
             new SlashCommandBuilder().setName('purge').setDescription('Elimina messaggi in massa').addIntegerOption(o => o.setName('quantità').setDescription('Numero di messaggi (1-100)').setRequired(true)),
             new SlashCommandBuilder().setName('userinfo').setDescription('Visualizza le informazioni di un utente').addUserOption(o => o.setName('utente').setDescription('Utente da analizzare'))
         ]
