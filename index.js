@@ -142,13 +142,12 @@ client.on('interactionCreate', async interaction => {
         return;
     }
 
-    // GESTIONE PULSANTE "SEGNA COME COMPLETATE" (Mnsioni)
+    // GESTIONE PULSANTE "SEGNA COME COMPLETATE" (Mansioni)
     if (interaction.isButton() && interaction.customId === 'complete_mansione') {
         const message = interaction.message;
         const oldEmbed = message.embeds[0];
         if (!oldEmbed) return;
 
-        // Estrae il testo delle mansioni dall'embed per creare opzioni personalizzate o registrare direttamente l'utente
         const stafferMention = `<@${interaction.user.id}>`;
         let description = oldEmbed.description;
 
@@ -185,7 +184,7 @@ client.on('interactionCreate', async interaction => {
         return;
     }
 
-    // PRENOTAZIONI CONSULENZE PC & TICKET & RECENSIONI (Invariate)
+    // PRENOTAZIONI CONSULENZE PC & TICKET & RECENSIONI
     if (interaction.isButton() && interaction.customId === 'open_booking_modal') {
         const modal = new ModalBuilder()
             .setCustomId('submit_booking_modal')
@@ -319,7 +318,6 @@ client.on('interactionCreate', async interaction => {
         return;
     }
 
-    // REGOLAMENTO E FAQ (Invariati)
     if (interaction.isStringSelectMenu() && interaction.customId === 'select_regolamento') {
         return;
     }
@@ -469,8 +467,15 @@ client.once('ready', async () => {
                 .addStringOption(o => o.setName('elenco').setDescription('Elenco dei compiti').setRequired(true))
                 .addUserOption(o => o.setName('staffer').setDescription('Assegna a uno specifico membro dello staff (opzionale)').setRequired(false))
                 .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
-            new SlashCommandBuilder().setName('warn').setDescription('Warn utente').addUserOption(o => o.setName('utente').setRequired(true)).addStringOption(o => o.setName('motivo')),
-            new SlashCommandBuilder().setName('unwarn').setDescription('Rimuovi warn').addUserOption(o => o.setName('utente').setRequired(true)),
+            new SlashCommandBuilder()
+                .setName('warn')
+                .setDescription('Warn utente')
+                .addUserOption(o => o.setName('utente').setDescription('Utente da ammonire').setRequired(true))
+                .addStringOption(o => o.setName('motivo').setDescription('Motivo dell\'avvertimento').setRequired(false)),
+            new SlashCommandBuilder()
+                .setName('unwarn')
+                .setDescription('Rimuovi warn')
+                .addUserOption(o => o.setName('utente').setDescription('Utente a cui rimuovere il warn').setRequired(true)),
             ...moderationCommands.data.map(cmd => cmd.toJSON())
         ]
     });
