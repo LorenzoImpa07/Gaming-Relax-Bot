@@ -42,7 +42,7 @@ module.exports = {
                 cand_consulente: 'Consulente',
                 cand_mod: 'Mod',
                 cand_grafico: 'Grafico',
-                cand_smm: 'Content Creator',
+                cand_smm: 'Custom Builder',
                 cand_cc: 'Customer Care'
             };
 
