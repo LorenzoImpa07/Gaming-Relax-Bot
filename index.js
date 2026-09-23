@@ -321,12 +321,10 @@ client.on('interactionCreate', async interaction => {
 
     // REGOLAMENTO E FAQ (Invariati)
     if (interaction.isStringSelectMenu() && interaction.customId === 'select_regolamento') {
-        // ... (Gestione regolamento esistente)
         return;
     }
 
     if (interaction.isStringSelectMenu() && interaction.customId === 'select_faq') {
-        // ... (Gestione FAQ esistente)
         return;
     }
 
