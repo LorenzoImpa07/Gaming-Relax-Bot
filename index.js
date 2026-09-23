@@ -157,6 +157,53 @@ client.on('interactionCreate', async interaction => {
     }
 
     // -------------------------------------------------------------
+    // GESTIONE PULSANTE COMPLETAMENTO MANSIONI STAFF
+    // -------------------------------------------------------------
+    if (interaction.isButton() && interaction.customId === 'complete_mansione') {
+        await interaction.deferUpdate();
+
+        const message = interaction.message;
+        const oldEmbed = message.embeds[0];
+        if (!oldEmbed) return;
+
+        let description = oldEmbed.description;
+        const stafferMention = `<@${interaction.user.id}>`;
+
+        if (description.includes(stafferMention)) {
+            return interaction.followUp({
+                content: '⚠️ Hai già segnato queste mansioni come completate!',
+                ephemeral: true
+            });
+        }
+
+        if (description.includes('_Nessuno finora_')) {
+            description = description.replace('_Nessuno finora_', stafferMention);
+        } else {
+            description += `\n${stafferMention}`;
+        }
+
+        const updatedEmbed = EmbedBuilder.from(oldEmbed)
+            .setDescription(description);
+
+        await message.edit({ embeds: [updatedEmbed] }).catch(() => {});
+
+        // Logga l'azione nei log dello staff
+        await customModeration.logStaffAction(
+            interaction.guild,
+            interaction.user,
+            'MANSIONI COMPLETATE',
+            interaction.user,
+            `Ha completato le mansioni del pannello: "${oldEmbed.title}"`
+        );
+
+        await interaction.followUp({
+            content: '🎉 Ottimo lavoro! La tua firma di completamento è stata registrata con successo.',
+            ephemeral: true
+        });
+        return;
+    }
+
+    // -------------------------------------------------------------
     // GESTIONE PRENOTAZIONE CONSULENZA PC
     // -------------------------------------------------------------
 
@@ -448,8 +495,8 @@ client.on('interactionCreate', async interaction => {
 
     // 1. Gestione dei menu a tendina o bottoni dentro ai ticket
     if (interaction.isButton() || (interaction.isStringSelectMenu() && interaction.customId !== 'ticket_main_menu' && interaction.customId !== 'select_panel_channel' && interaction.customId !== 'select_regolamento' && interaction.customId !== 'select_giveaway_channel' && interaction.customId !== 'select_faq')) {
-        if (interaction.isButton() && (interaction.customId === 'join_giveaway' || interaction.customId === 'show_participants')) {
-            // Gestito più in basso
+        if (interaction.isButton() && (interaction.customId === 'join_giveaway' || interaction.customId === 'show_participants' || interaction.customId === 'complete_mansione')) {
+            // Gestito sopra
         } else {
             await ticketButtons.execute(interaction);
             return;
@@ -648,6 +695,53 @@ client.on('interactionCreate', async interaction => {
         else if (commandName === 'setup-giveaway') {
             const setupGw = require('./commands/setup-giveaway');
             await setupGw.execute(interaction);
+        }
+        else if (commandName === 'mansioni') {
+            const titolo = interaction.options.getString('titolo');
+            const elenco = interaction.options.getString('elenco');
+
+            const STAFF_MANSIONI_CHANNEL_ID = '1540889598039957624';
+            const STAFF_ROLE_ID = '1540464907433156769';
+            const channel = interaction.guild.channels.cache.get(STAFF_MANSIONI_CHANNEL_ID) || interaction.channel;
+
+            const embed = new EmbedBuilder()
+                .setColor('#5865F2')
+                .setTitle(`📋 | ${titolo}`)
+                .setDescription(
+                    `👤 **Assegnate da:** <@${interaction.user.id}>\n\n` +
+                    `📌 **Elenco Attività / Mansioni:**\n${elenco}\n\n` +
+                    `═══════════════════════════\n` +
+                    `👥 **Staff che ha completato:**\n_Nessuno finora_`
+                )
+                .setFooter({ text: 'Gaming Relax | Gestione Mansioni Staff' })
+                .setTimestamp();
+
+            const row = new ActionRowBuilder().addComponents(
+                new ButtonBuilder()
+                    .setCustomId('complete_mansione')
+                    .setLabel('Segna come Completate')
+                    .setStyle(ButtonStyle.Success)
+                    .setEmoji('✅')
+            );
+
+            await channel.send({
+                content: `<@&${STAFF_ROLE_ID}> 🔔 Sono state pubblicate le nuove mansioni giornaliere!`,
+                embeds: [embed],
+                components: [row]
+            });
+
+            await customModeration.logStaffAction(
+                interaction.guild, 
+                interaction.user, 
+                'NUOVE MANSIONI', 
+                interaction.client.user, 
+                `Pubblicate le mansioni: "${titolo}"`
+            );
+
+            await interaction.reply({
+                content: `✅ Pannello delle mansioni pubblicato con successo in <#${channel.id}>!`,
+                ephemeral: true
+            });
         }
         else if (commandName === 'setup-consulenze') {
             await interaction.deferReply({ ephemeral: true });
@@ -1080,6 +1174,12 @@ client.once('ready', async () => {
             new SlashCommandBuilder().setName('annunci').setDescription('Crea e invia un pannello di annunci personalizzato'),
             new SlashCommandBuilder().setName('regolamento').setDescription('Invia il pannello fisso del regolamento nel canale corrente'),
             new SlashCommandBuilder().setName('faq').setDescription('Visualizza le risposte alle domande frequenti (FAQ)'),
+            new SlashCommandBuilder()
+                .setName('mansioni')
+                .setDescription('Assegna le mansioni e le quest giornaliere a tutto lo staff')
+                .addStringOption(o => o.setName('titolo').setDescription('Titolo del giorno (es. Mansioni - 23/09/2026)').setRequired(true))
+                .addStringOption(o => o.setName('elenco').setDescription('Elenco dei compiti (separa le attività andando a capo)').setRequired(true))
+                .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
             new SlashCommandBuilder()
                 .setName('warn')
                 .setDescription('Ammonisce un utente nel server')
