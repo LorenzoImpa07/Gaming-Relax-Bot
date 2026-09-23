@@ -78,7 +78,7 @@ module.exports = {
                             { label: 'Consulente', value: 'cand_consulente', emoji: '💼' },
                             { label: 'Mod', value: 'cand_mod', emoji: '⚔️' },
                             { label: 'Grafico', value: 'cand_grafico', emoji: '🎨' },
-                            { label: 'Social Media Manager', value: 'cand_smm', emoji: '📱' },
+                            { label: 'Builder Customer', value: 'cand_smm', emoji: '✋' },
                             { label: 'Customer Care', value: 'cand_cc', emoji: '💬' }
                         ])
                 );
