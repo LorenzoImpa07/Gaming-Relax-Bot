@@ -6,7 +6,7 @@ const TRANSCRIPT_CHANNEL_ID = '1540380023930748969';
 const STAFF_ROLE_ID = '1540464907433156769';
 
 // Link predefinito per il modulo di candidatura
-const TALLY_FORM_LINK = 'https://tally.so/r/D48bZR';
+const TALLY_FORM_LINK = 'https://tally.so/r/XxXD0e';
 
 module.exports = {
     async execute(interaction) {
