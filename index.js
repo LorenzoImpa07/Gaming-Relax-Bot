@@ -447,7 +447,7 @@ client.on('interactionCreate', async interaction => {
     }
 
     // 1. Gestione dei menu a tendina o bottoni dentro ai ticket
-    if (interaction.isButton() || (interaction.isStringSelectMenu() && interaction.customId !== 'ticket_main_menu' && interaction.customId !== 'select_panel_channel' && interaction.customId !== 'select_regolamento' && interaction.customId !== 'select_giveaway_channel' && interaction.customId !== 'select_faq')) {
+    if (interaction.isButton() || (interaction.isStringSelectMenu() && interaction.customId !== 'ticket_main_menu' && interaction.customId !== 'select_panel_channel' && interaction.customId !== 'select_regolamento' && interaction.customId !== 'select_giveaway_channel' && interaction.customId !== 'select_faq' && interaction.customId !== 'select_help_menu')) {
         if (interaction.isButton() && (interaction.customId === 'join_giveaway' || interaction.customId === 'show_participants')) {
             // Gestito più in basso
         } else {
@@ -597,8 +597,63 @@ client.on('interactionCreate', async interaction => {
         await interaction.reply({ embeds: [embed], ephemeral: true });
         return;
     }
+
+    // 5. Gestione del menu a tendina HELP
+    if (interaction.isStringSelectMenu() && interaction.customId === 'select_help_menu') {
+        const selected = interaction.values[0];
+
+        const helpTexts = {
+            help_overview: {
+                title: "🚀 Panoramica del Progetto — Gaming Relax",
+                desc: "Gaming Relax è il punto di riferimento in Italia per gli appassionati di gaming, tecnologia e soprattutto **tastiere meccaniche custom**.\n\n" +
+                      "• **Cosa facciamo:** Realizziamo e customizziamo tastiere artigianali, offriamo consulenze hardware e creiamo contenuti dedicati al mondo tech.\n" +
+                      "• **La Community:** Un server pensato per chi ama condividere la propria passione per i setup, giocare insieme o confrontarsi sulla componentistica PC."
+            },
+            help_store: {
+                title: "🛒 Store & Tastiere Custom",
+                desc: "Vuoi dare un look unico alla tua postazione?\n\n" +
+                      "• **Prodotti:** Trovi tastiere custom pre-assemblate, switch, keycap e accessori esclusivi.\n" +
+                      "• **Ordini:** Per acquistare o richiedere un progetto su misura, puoi consultare il canale dello store o aprire un ticket dedicato.\n" +
+                      "• **Regole:** Ricordati di leggere il `/regolamento` (sezione Store) prima di effettuare qualsiasi transazione."
+            },
+            help_booking: {
+                title: "🖥️ Consulenze & Build PC",
+                desc: "Hai bisogno di aiuto per scegliere i pezzi di un nuovo PC o vuoi ottimizzare la tua configurazione?\n\n" +
+                      "• **Come funziona:** Utilizziamo un sistema di prenotazione con slot orari dedicati.\n" +
+                      "• **Come prenotare:** Vai nel canale dedicato alle consulenze e clicca sul pulsante **Prenota** per compilare il modulo con il tuo budget e le tue esigenze."
+            },
+            help_tickets: {
+                title: "🎫 Ticket & Assistenza",
+                desc: "Hai riscontrato un problema o hai bisogno del supporto diretto dello staff?\n\n" +
+                      "• **Come aprirne uno:** Vai nel canale dei ticket e seleziona l'argomento dal menu a tendina principale.\n" +
+                      "• **Regole:** Non aprire ticket multipli per lo stesso problema e mantieni sempre un comportamento educato con i membri dello staff."
+            },
+            help_roles: {
+                title: "🏷️ Ruoli & Notifiche",
+                desc: "Vuoi personalizzare la tua esperienza nel server ed evitare o ricevere notifiche mirate?\n\n" +
+                      "• Usa il pannello dei **Reaction Roles** per assegnarti in autonomia i ruoli da *Gamer*, *Keyboard Enthusiast*, o attivare le notifiche per *Store Updates* e *Giveaway*."
+            },
+            help_faq_rules: {
+                title: "❓ FAQ & Regolamento",
+                desc: "Cerchi risposte rapide o vuoi consultare le linee guida?\n\n" +
+                      "• Usa il comando `/faq` per leggere tutte le domande frequenti sul progetto.\n" +
+                      "• Usa il comando `/regolamento` per consultare le regole della community e dello store."
+            }
+        };
+
+        const targetData = helpTexts[selected];
+        const embed = new EmbedBuilder()
+            .setColor('#2b2d31')
+            .setTitle(targetData.title)
+            .setDescription(targetData.desc)
+            .setFooter({ text: 'Gaming Relax | Centro Assistenza' })
+            .setTimestamp();
+
+        await interaction.reply({ embeds: [embed], ephemeral: true });
+        return;
+    }
      
-    // 5. Command handling (Slash Commands)
+    // 6. Command handling (Slash Commands)
     if (interaction.isChatInputCommand()) {
         const commandName = interaction.commandName;
 
@@ -648,6 +703,38 @@ client.on('interactionCreate', async interaction => {
         else if (commandName === 'setup-giveaway') {
             const setupGw = require('./commands/setup-giveaway');
             await setupGw.execute(interaction);
+        }
+        else if (commandName === 'help') {
+            await interaction.deferReply({ ephemeral: true });
+            await interaction.deleteReply().catch(() => {});
+
+            const menu = new StringSelectMenuBuilder()
+                .setCustomId('select_help_menu')
+                .setPlaceholder('📂 Seleziona una categoria di aiuto...')
+                .addOptions([
+                    { label: '🚀 Benvenuto & Panoramica', value: 'help_overview', description: 'Cos\'è Gaming Relax e cosa puoi fare nel server' },
+                    { label: '🛒 Store & Tastiere Custom', value: 'help_store', description: 'Informazioni su ordini, prodotti e personalizzazioni' },
+                    { label: '🖥️ Consulenze & Build PC', value: 'help_booking', description: 'Come prenotare una consulenza hardware' },
+                    { label: '🎫 Ticket & Assistenza', value: 'help_tickets', description: 'Come aprire un ticket e ricevere supporto' },
+                    { label: '🏷️ Ruoli & Notifiche', value: 'help_roles', description: 'Come personalizzare i tuoi ruoli nel server' },
+                    { label: '❓ FAQ & Regolamento', value: 'help_faq_rules', description: 'Dove trovare le regole e le domande frequenti' }
+                ]);
+
+            const embed = new EmbedBuilder()
+                .setColor('#5865F2')
+                .setTitle('🤖 Centro Assistenza & Info — Gaming Relax')
+                .setDescription(
+                    "Benvenuto nel pannello di aiuto ufficiale!\n\n" +
+                    "Se hai dubbi sul progetto, sui nostri servizi o su come muoverti all'interno del server, " +
+                    "seleziona una categoria dal **menu a tendina** qui sotto per ricevere informazioni dettagliate."
+                )
+                .setFooter({ text: 'Gaming Relax | Assistenza Automatica' })
+                .setTimestamp();
+
+            await interaction.channel.send({
+                embeds: [embed],
+                components: [new ActionRowBuilder().addComponents(menu)]
+            });
         }
         else if (commandName === 'setup-consulenze') {
             await interaction.deferReply({ ephemeral: true });
@@ -821,7 +908,7 @@ client.on('interactionCreate', async interaction => {
         }
     }
 
-    // 6. Gestione Invio Modale (Annunci & Giveaway)
+    // 7. Gestione Invio Modale (Annunci & Giveaway)
     else if (interaction.isModalSubmit()) {
         if (interaction.customId === 'setup_panel_modal_annunci') {
             const title = interaction.fields.getTextInputValue('panel_title');
@@ -880,7 +967,7 @@ client.on('interactionCreate', async interaction => {
         }
     }
 
-    // 7. Selezione del Canale (Annunci o Giveaway)
+    // 8. Selezione del Canale (Annunci o Giveaway)
     else if (interaction.isChannelSelectMenu()) {
         if (interaction.customId === 'select_panel_channel') {
             const data = panelSetupCache.get(interaction.user.id);
@@ -1080,6 +1167,7 @@ client.once('ready', async () => {
             new SlashCommandBuilder().setName('annunci').setDescription('Crea e invia un pannello di annunci personalizzato'),
             new SlashCommandBuilder().setName('regolamento').setDescription('Invia il pannello fisso del regolamento nel canale corrente'),
             new SlashCommandBuilder().setName('faq').setDescription('Visualizza le risposte alle domande frequenti (FAQ)'),
+            new SlashCommandBuilder().setName('help').setDescription('Mostra il centro assistenza e informazioni su Gaming Relax'),
             new SlashCommandBuilder()
                 .setName('warn')
                 .setDescription('Ammonisce un utente nel server')
