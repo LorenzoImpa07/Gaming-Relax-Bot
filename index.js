@@ -614,7 +614,7 @@ client.on('interactionCreate', async interaction => {
                 desc: "Vuoi dare un look unico alla tua postazione?\n\n" +
                       "• **Prodotti:** Trovi tastiere custom pre-assemblate, switch, keycap e accessori esclusivi.\n" +
                       "• **Ordini:** Per acquistare o richiedere un progetto su misura, puoi consultare il canale dello store o aprire un ticket dedicato.\n" +
-                      "• **Regole:** Ricordati di leggere il `/regolamento` (sezione Store) prima di effettuare qualsiasi transazione."
+                      "• **Regole:** Ricordati di leggere il `📖│regolamento` (sezione Store) prima di effettuare qualsiasi transazione."
             },
             help_booking: {
                 title: "🖥️ Consulenze & Build PC",
@@ -636,8 +636,8 @@ client.on('interactionCreate', async interaction => {
             help_faq_rules: {
                 title: "❓ FAQ & Regolamento",
                 desc: "Cerchi risposte rapide o vuoi consultare le linee guida?\n\n" +
-                      "• Usa il comando `/faq` per leggere tutte le domande frequenti sul progetto.\n" +
-                      "• Usa il comando `/regolamento` per consultare le regole della community e dello store."
+                      "• Visita il canale `❗| faq ' per leggere tutte le domande frequenti sul progetto.\n" +
+                      "• Visita il canale `📖│regolamento` per consultare le regole della community e dello store."
             }
         };
 
