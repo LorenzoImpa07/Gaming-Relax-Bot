@@ -1,4 +1,4 @@
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, PermissionFlagsBits, StringSelectMenuBuilder, AttachmentBuilder } = require('discord.js');
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, StringSelectMenuBuilder, AttachmentBuilder } = require('discord.js');
 
 // ID configurati per archivio, transcript e ruolo staff generale
 const ARCHIVE_CATEGORY_ID = '1540379857064558622';
@@ -42,7 +42,7 @@ module.exports = {
                 cand_consulente: 'Consulente',
                 cand_mod: 'Mod',
                 cand_grafico: 'Grafico',
-                cand_smm: 'Custom Builder',
+                cand_smm: 'Builder Customer',
                 cand_cc: 'Customer Care'
             };
 
@@ -52,14 +52,17 @@ module.exports = {
 
             if (!oldEmbed) return;
 
-            // Aggiorna l'embed aggiungendo il ruolo scelto
-            const updatedEmbed = EmbedBuilder.from(oldEmbed)
-                .setDescription(
-                    oldEmbed.description + 
-                    `\n\n📌 **Ruolo selezionato:** \`${chosenRoleName}\``
-                );
+            // Aggiorna l'embed aggiungendo il ruolo scelto (evitando duplicazioni se l'utente riclicca)
+            let newDescription = oldEmbed.description;
+            if (newDescription.includes('📌 **Ruolo selezionato:**')) {
+                newDescription = newDescription.replace(/📌 \*\*Ruolo selezionato:\*\* `[^`]+`/, `📌 **Ruolo selezionato:** \`${chosenRoleName}\``);
+            } else {
+                newDescription += `\n\n📌 **Ruolo selezionato:** \`${chosenRoleName}\``;
+            }
 
-            // Crea i bottoni: il link a Tally + il pulsante grigio per confermare la compilazione
+            const updatedEmbed = EmbedBuilder.from(oldEmbed).setDescription(newDescription);
+
+            // Crea i bottoni: il link a Tally + il pulsante grigio per confermare
             const actionRowButtons = new ActionRowBuilder().addComponents(
                 new ButtonBuilder()
                     .setLabel('Compila Modulo Candidatura')
@@ -73,10 +76,12 @@ module.exports = {
                     .setEmoji('✔️')
             );
 
-            // Mantiene i bottoni originali sopra e mette i nuovi pulsanti di candidatura sotto
+            // Mantiene i bottoni originali sopra (Prendi in carico / Chiudi) e aggiunge i pulsanti sotto
+            const originalButtonsRow = message.components[0];
+            
             await message.edit({ 
                 embeds: [updatedEmbed], 
-                components: [message.components[0], actionRowButtons] 
+                components: [originalButtonsRow, actionRowButtons] 
             });
             return;
         }
@@ -88,35 +93,32 @@ module.exports = {
             await interaction.deferUpdate();
 
             const message = interaction.message;
-            const oldRow = message.components[1]; // La riga coi due bottoni (Tally + Compilato)
+            const originalButtonsRow = message.components[0];
 
-            if (oldRow) {
-                // Ricostruisce i bottoni disattivando il tasto "Compilato"
-                const updatedRow = new ActionRowBuilder().addComponents(
-                    new ButtonBuilder()
-                        .setLabel('Compila Modulo Candidatura')
-                        .setStyle(ButtonStyle.Link)
-                        .setURL(TALLY_FORM_LINK)
-                        .setEmoji('🌐'),
-                    new ButtonBuilder()
-                        .setCustomId('submit_application_done')
-                        .setLabel('Modulo Inviato & Notificato')
-                        .setStyle(ButtonStyle.Secondary)
-                        .setEmoji('✅')
-                        .setDisabled(true)
-                );
+            // Ricostruisce i bottoni disattivando il tasto "Compilato"
+            const updatedRow = new ActionRowBuilder().addComponents(
+                new ButtonBuilder()
+                    .setLabel('Compila Modulo Candidatura')
+                    .setStyle(ButtonStyle.Link)
+                    .setURL(TALLY_FORM_LINK)
+                    .setEmoji('🌐'),
+                new ButtonBuilder()
+                    .setCustomId('submit_application_done')
+                    .setLabel('Modulo Inviato & Notificato')
+                    .setStyle(ButtonStyle.Secondary)
+                    .setEmoji('✅')
+                    .setDisabled(true)
+            );
 
-                await message.edit({
-                    components: [message.components[0], updatedRow]
-                }).catch(() => {});
-            }
+            await message.edit({
+                components: [originalButtonsRow, updatedRow]
+            }).catch(() => {});
 
             await interaction.followUp({
                 content: '✅ Hai segnalato allo staff di aver completato il modulo! Verrai ricontrollato a breve.',
                 flags: [MessageFlags.Ephemeral]
             });
 
-            // Invia un messaggio pubblico nel canale del ticket per notificare lo staff
             await interaction.channel.send({
                 content: `🔔 L'utente <@${interaction.user.id}> ha completato e inviato il modulo di candidatura! <@&${STAFF_ROLE_ID}>`
             });
