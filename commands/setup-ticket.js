@@ -1,23 +1,21 @@
-const { EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder } = require('discord.js');
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 
 module.exports = {
     async execute(interaction) {
-        // Pannello unico che unisce tutte le sezioni in un unico messaggio
+        // Pannello principale con le descrizioni delle sezioni
         const panelEmbed = new EmbedBuilder()
             .setColor('#8A2BE2')
             .setTitle('🎫 Apri un Ticket - Gaming Relax')
             .setDescription(
                 'Ti serve supporto? Sei nel posto giusto!\n' +
-                'Seleziona la **Categoria** più adatta al tuo problema dal menu a tendina qui sotto e segui le istruzioni.\n\n' +
+                'Clicca sul pulsante **"Apri"** corrispondente alla categoria di cui hai bisogno qui sotto per aprire subito un ticket.\n\n' +
                 '━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
                 '👤 **Account**\n' +
-                'Seleziona la categoria più adatta per ricevere supporto sul tuo account:\n' +
                 '• ❌ **Reset password:** Se hai dimenticato la password dello store.\n' +
                 '• 💎 **Segnala un Bug:** Se hai trovato un Bug segnalalo subito.\n' +
                 '• 🔌 **Supporto registrazione:** Se hai problemi con la registrazione nello store.\n\n' +
                 '━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
                 '🛒 **Store**\n' +
-                'Seleziona la categoria più adatta per ricevere supporto con il nostro Store:\n' +
                 '• 💳 **Paga con Gift Card:** Acquista dallo Store con una Gift Card.\n' +
                 '• 👑 **Trasferimento Gift Card:** Trasferisci la tua Gift Card su un altro account.\n' +
                 '• ❓ **Altro:** Se ti serve aiuto con il nostro store.\n\n' +
@@ -34,28 +32,52 @@ module.exports = {
             )
             .setThumbnail(interaction.guild.iconURL() || null);
 
-        // Unico menu a tendina posizionato sotto al pannello con tutte le scelte
-        const ticketMenu = new ActionRowBuilder().addComponents(
-            new StringSelectMenuBuilder()
-                .setCustomId('ticket_main_menu')
-                .setPlaceholder('Seleziona il tipo di supporto...')
-                .addOptions([
-                    { label: 'Reset password', value: 'reset_password', description: 'Hai dimenticato la password', emoji: '❌' },
-                    { label: 'Segnala un Bug', value: 'rimozione_premium', description: 'Segnala un bug', emoji: '💎' },
-                    { label: 'Supporto registrazione', value: 'supporto_registrazione', description: 'Problemi con la registrazione', emoji: '🔌' },
-                    { label: 'Paga con gift card', value: 'gift_card', description: 'Acquista dallo Store con gift card', emoji: '💳' },
-                    { label: 'Trasferimento Gift Card', value: 'trasferimento_vip', description: 'Trasferisci la tua Gift Card su un altro account', emoji: '👑' },
-                    { label: 'Store - Altro', value: 'store_altro', description: 'Aiuto generale con lo store', emoji: '❓' },
-                    { label: 'Candidature', value: 'candidature', description: 'Completa la procedura di candidatura', emoji: '👥' },
-                    { label: 'Partnership', value: 'partnership', description: 'Proponi una partnership per il tuo progetto', emoji: '🤝' },
-                    { label: 'Supporto Discord', value: 'discord', description: 'Richieste generali o problemi su Discord', emoji: '💬' }
-                ])
+        // Creazione dei pulsanti "Apri" per ogni categoria (stile CoralMC)
+        // Nota: I customId (es. 'ticket_reset_password', ecc.) dovranno essere gestiti dal tuo ticketHandler
+        const rowAccount = new ActionRowBuilder().addComponents(
+            new ButtonBuilder()
+                .setCustomId('ticket_account') // Oppure gestito in base alle preferenze del tuo handler
+                .setLabel('Apri Account / Reset')
+                .setStyle(ButtonStyle.Primary)
+                .setEmoji('👤')
         );
 
-        // Invio dell'unico messaggio con pannello e menu
+        const rowStore = new ActionRowBuilder().addComponents(
+            new ButtonBuilder()
+                .setCustomId('ticket_store')
+                .setLabel('Apri Store & Gift Card')
+                .setStyle(ButtonStyle.Primary)
+                .setEmoji('🛒')
+        );
+
+        const rowCandidature = new ActionRowBuilder().addComponents(
+            new ButtonBuilder()
+                .setCustomId('ticket_candidature')
+                .setLabel('Apri Candidature')
+                .setStyle(ButtonStyle.Success)
+                .setEmoji('👥')
+        );
+
+        const rowPartnership = new ActionRowBuilder().addComponents(
+            new ButtonBuilder()
+                .setCustomId('ticket_partnership')
+                .setLabel('Apri Partnership')
+                .setStyle(ButtonStyle.Success)
+                .setEmoji('🤝')
+        );
+
+        const rowDiscord = new ActionRowBuilder().addComponents(
+            new ButtonBuilder()
+                .setCustomId('ticket_discord')
+                .setLabel('Apri Supporto Discord')
+                .setStyle(ButtonStyle.Secondary)
+                .setEmoji('💬')
+        );
+
+        // Invio dell'embed con tutte le righe di pulsanti
         await interaction.reply({
             embeds: [panelEmbed],
-            components: [ticketMenu]
+            components: [rowAccount, rowStore, rowCandidature, rowPartnership, rowDiscord]
         });
     }
 };
