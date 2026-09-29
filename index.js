@@ -79,7 +79,7 @@ async function sendVideoNotification(client, platform, videoData) {
 
     const embed = new EmbedBuilder()
         .setColor(currentPlatform.color)
-        .setTitle(`${currentPlatform.emoji} Nuovo video su ${currentPlatform.name}!`)
+        .setTitle(`${currentPlatform.emoji} Nuovo video su${currentPlatform.name}!`)
         .setDescription(`**${videoData.title}**\n\nUn nuovo contenuto è appena stato pubblicato. Corri a vederlo!`)
         .setAuthor({
             name: "Gaming Relax",
@@ -430,7 +430,7 @@ client.on('interactionCreate', async interaction => {
                 .setCustomId('open_review_modal')
                 .setLabel('Recensione Inviata')
                 .setStyle(ButtonStyle.Secondary)
-                .setEmoji('✔️')
+                .setEmoji('✔️️')
                 .setDisabled(true);
 
             await interaction.message.edit({
@@ -446,18 +446,21 @@ client.on('interactionCreate', async interaction => {
         return;
     }
 
-    // 1. Gestione dei menu a tendina o bottoni dentro ai ticket
-    if (interaction.isButton() || (interaction.isStringSelectMenu() && interaction.customId !== 'ticket_main_menu' && interaction.customId !== 'select_panel_channel' && interaction.customId !== 'select_regolamento' && interaction.customId !== 'select_giveaway_channel' && interaction.customId !== 'select_faq' && interaction.customId !== 'select_help_menu')) {
-        if (interaction.isButton() && (interaction.customId === 'join_giveaway' || interaction.customId === 'show_participants')) {
-            // Gestito più in basso
+    // 1. Gestione dei pulsanti del pannello ticket (stile CoralMC) e dentro i ticket
+    if (interaction.isButton()) {
+        if (interaction.customId === 'join_giveaway' || interaction.customId === 'show_participants') {
+            // Gestito più in basso per i giveaway
+        } else if (interaction.customId === 'open_account_menu' || interaction.customId === 'open_store_menu' || interaction.customId === 'ticket_candidature_btn' || interaction.customId === 'ticket_partnership_btn' || interaction.customId === 'ticket_discord_btn') {
+            await ticketHandler.execute(interaction);
+            return;
         } else {
             await ticketButtons.execute(interaction);
             return;
         }
     }
 
-    // 2. Gestione del menu a tendina principale del pannello ticket
-    if (interaction.isStringSelectMenu() && interaction.customId === 'ticket_main_menu') {
+    // 2. Gestione dei menu a tendina dei ticket (Principale, Sottomenu Account/Store o interni)
+    if (interaction.isStringSelectMenu() && (interaction.customId === 'ticket_main_menu' || interaction.customId === 'sub_account_menu' || interaction.customId === 'sub_store_menu' || interaction.customId === 'candidature_role_menu')) {
         await ticketHandler.execute(interaction);
         return;
     }
