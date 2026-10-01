@@ -319,7 +319,7 @@ client.on('interactionCreate', async interaction => {
             await targetUser.send(`🕒 **Gaming Relax | Aggiornamento Prenotazione**\nLo staff ha visionato la tua richiesta di consulenza e ti propone questo orario/modifica:\n\n> *"${customMessage}"*\n\nContatta lo staff o rispondi nei canali dedicati per confermare.`);
         } catch (err) {
             console.error('Impossibile inviare il DM all\'utente:', err);
-            return interaction.editReply({ content: '⚠️ Orario inviato, ma non è stato possibile inviare il DM all\'utente (potrebbe avere i messaggi privati chiusi).' });
+            return interaction.editReply({ content: '⚠️️ Orario inviato, ma non è stato possibile inviare il DM all\'utente (potrebbe avere i messaggi privati chiusi).' });
         }
 
         await interaction.editReply({ content: '✅ Nuovo orario inviato con successo all\'utente tramite messaggio privato (DM)!' });
@@ -430,7 +430,7 @@ client.on('interactionCreate', async interaction => {
                 .setCustomId('open_review_modal')
                 .setLabel('Recensione Inviata')
                 .setStyle(ButtonStyle.Secondary)
-                .setEmoji('✔️️')
+                .setEmoji('✔')
                 .setDisabled(true);
 
             await interaction.message.edit({
@@ -446,26 +446,29 @@ client.on('interactionCreate', async interaction => {
         return;
     }
 
-    // 1. Gestione dei pulsanti del pannello ticket (stile CoralMC) e dentro i ticket
+    // 1. Gestione dei pulsanti (dentro ai ticket)
     if (interaction.isButton()) {
         if (interaction.customId === 'join_giveaway' || interaction.customId === 'show_participants') {
             // Gestito più in basso per i giveaway
-        } else if (interaction.customId === 'open_account_menu' || interaction.customId === 'open_store_menu' || interaction.customId === 'ticket_candidature_btn' || interaction.customId === 'ticket_partnership_btn' || interaction.customId === 'ticket_discord_btn') {
-            await ticketHandler.execute(interaction);
-            return;
         } else {
             await ticketButtons.execute(interaction);
             return;
         }
     }
 
-    // 2. Gestione dei menu a tendina dei ticket (Principale, Sottomenu Account/Store o interni)
-    if (interaction.isStringSelectMenu() && (interaction.customId === 'ticket_main_menu' || interaction.customId === 'sub_account_menu' || interaction.customId === 'sub_store_menu' || interaction.customId === 'candidature_role_menu')) {
+    // 2. Gestione del menu a tendina per la scelta del ruolo candidatura (indirizzato a ticketButtons)
+    if (interaction.isStringSelectMenu() && interaction.customId === 'candidature_role_menu') {
+        await ticketButtons.execute(interaction);
+        return;
+    }
+
+    // 3. Gestione del menu a tendina principale del pannello ticket
+    if (interaction.isStringSelectMenu() && interaction.customId === 'ticket_main_menu') {
         await ticketHandler.execute(interaction);
         return;
     }
 
-    // 3. Gestione del menu a tendina del Regolamento interattivo
+    // 4. Gestione del menu a tendina del Regolamento interattivo
     if (interaction.isStringSelectMenu() && interaction.customId === 'select_regolamento') {
         const selected = interaction.values[0];
 
@@ -530,7 +533,7 @@ client.on('interactionCreate', async interaction => {
         return;
     }
 
-    // 4. Gestione del menu a tendina delle FAQ
+    // 5. Gestione del menu a tendina delle FAQ
     if (interaction.isStringSelectMenu() && interaction.customId === 'select_faq') {
         const selected = interaction.values[0];
 
@@ -601,7 +604,7 @@ client.on('interactionCreate', async interaction => {
         return;
     }
 
-    // 5. Gestione del menu a tendina HELP
+    // 6. Gestione del menu a tendina HELP
     if (interaction.isStringSelectMenu() && interaction.customId === 'select_help_menu') {
         const selected = interaction.values[0];
 
@@ -656,7 +659,7 @@ client.on('interactionCreate', async interaction => {
         return;
     }
      
-    // 6. Command handling (Slash Commands)
+    // 7. Command handling (Slash Commands)
     if (interaction.isChatInputCommand()) {
         const commandName = interaction.commandName;
 
@@ -719,7 +722,7 @@ client.on('interactionCreate', async interaction => {
                     { label: '🛒 Store & Tastiere Custom', value: 'help_store', description: 'Informazioni su ordini, prodotti e personalizzazioni' },
                     { label: '🖥️ Consulenze & Build PC', value: 'help_booking', description: 'Come prenotare una consulenza hardware' },
                     { label: '🎫 Ticket & Assistenza', value: 'help_tickets', description: 'Come aprire un ticket e ricevere supporto' },
-                    { label: '🏷️ Ruoli & Notifiche', value: 'help_roles', description: 'Come personalizzare i tuoi ruoli nel server' },
+                    { label: '🏷️️ Ruoli & Notifiche', value: 'help_roles', description: 'Come personalizzare i tuoi ruoli nel server' },
                     { label: '❓ FAQ & Regolamento', value: 'help_faq_rules', description: 'Dove trovare le regole e le domande frequenti' }
                 ]);
 
@@ -911,7 +914,7 @@ client.on('interactionCreate', async interaction => {
         }
     }
 
-    // 7. Gestione Invio Modale (Annunci & Giveaway)
+    // 8. Gestione Invio Modale (Annunci & Giveaway)
     else if (interaction.isModalSubmit()) {
         if (interaction.customId === 'setup_panel_modal_annunci') {
             const title = interaction.fields.getTextInputValue('panel_title');
@@ -970,7 +973,7 @@ client.on('interactionCreate', async interaction => {
         }
     }
 
-    // 8. Selezione del Canale (Annunci o Giveaway)
+    // 9. Selezione del Canale (Annunci o Giveaway)
     else if (interaction.isChannelSelectMenu()) {
         if (interaction.customId === 'select_panel_channel') {
             const data = panelSetupCache.get(interaction.user.id);
