@@ -1,10 +1,13 @@
 const { ChannelType, PermissionFlagsBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, UserSelectMenuBuilder } = require('discord.js');
 
-// Mappa per memorizzare i dati delle stanze: key = vocalChannelId, value = { ownerId, textChannelId }
+// Mappa per memorizzare i dati delle stanze: key = vocalChannelId, value = { ownerId }
 const activePrivateRooms = new Map();
 
-// ID del canale vocale che fa da generatore (MODIFICALO con l'ID del tuo canale "Crea Stanza")
+// ID del canale vocale generatore (MODIFICALO con il tuo ID)
 const CREATOR_CHANNEL_ID = '1560154445445074994';
+
+// ID della categoria in cui verranno creati i canali vocali temporanei (puoi modificarlo o lasciarlo vuoto se usi la stessa categoria del generatore)
+const TEMP_VC_CATEGORY_ID = '1560161153512906833'; 
 
 module.exports = {
     activePrivateRooms,
@@ -17,10 +20,10 @@ module.exports = {
         // Utente entra nel canale generatore
         if (newState.channelId === CREATOR_CHANNEL_ID) {
             try {
-                // Trova la categoria in cui creare la stanza (opzionale, usa la stessa del generatore)
-                const parentCategory = newState.channel.parentId;
+                // Usa la categoria dedicata se impostata, altrimenti quella del generatore
+                const parentCategory = TEMP_VC_CATEGORY_ID || newState.channel.parentId;
 
-                // Crea il canale vocale privato
+                // Crea il canale vocale privato (con chat testuale integrata nativa)
                 const voiceChannel = await guild.channels.create({
                     name: `🔒 Stanza di ${member.user.username}`,
                     type: ChannelType.GuildVoice,
@@ -32,47 +35,41 @@ module.exports = {
                     ]
                 });
 
-                // Crea il canale testuale privato associato (visibile solo al proprietario)
-                const textChannel = await guild.channels.create({
-                    name: `💬│stanza-${member.user.username}`.toLowerCase().replace(/[^a-z0-9-_]/g, ''),
-                    type: ChannelType.GuildText,
-                    parent: parentCategory,
-                    permissionOverwrites: [
-                        { id: guild.id, deny: [PermissionFlagsBits.ViewChannel] },
-                        { id: member.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] }
-                    ]
-                });
-
                 // Sposta l'utente nel suo nuovo canale vocale
                 await member.voice.setChannel(voiceChannel);
 
-                // Salva nella mappa
+                // Salva nella mappa (non serve più il canale testuale separato!)
                 activePrivateRooms.set(voiceChannel.id, {
-                    ownerId: member.id,
-                    textChannelId: textChannel.id
+                    ownerId: member.id
                 });
 
-                // Invia il pannello di controllo nella chat testuale della stanza
+                // Embed estetico in pieno stile Gaming Relax
                 const embed = new EmbedBuilder()
-                    .setColor('#2b2d31')
-                    .setTitle('🔐 La tua stanza')
+                    .setColor('#8A2BE2')
+                    .setTitle('🔐 Pannello Gestione Stanza Privata')
                     .setDescription(
-                        `<@${member.id}>, questa stanza è tua ed è **privata**: entra solo chi fai entrare tu.\n\n` +
-                        'Usa i bottoni qui sotto per gestirla. Quando resta vuota per qualche minuto viene chiusa.'
-                    );
+                        `Benvenuto nella tua stanza, <@${member.id}>!\n\n` +
+                        `Questa vocale è protetta e **privata**. Solo tu decidi chi può entrare.\n` +
+                        `Usa i pulsanti sottostanti per gestire l'accesso, i posti o lo stato della stanza direttamente qui nella chat della vocale!\n\n` +
+                        `_Nota: La stanza si eliminerà automaticamente pochi secondi dopo che l'ultimo utente sarà uscito._`
+                    )
+                    .setFooter({ text: 'Gaming Relax • Voice Manager', iconURL: guild.iconURL() || null })
+                    .setTimestamp();
 
+                // Pulsanti di controllo principali
                 const row1 = new ActionRowBuilder().addComponents(
-                    new ButtonBuilder().setCustomId(`vc_invite_${voiceChannel.id}`).setLabel('Invita').setStyle(ButtonStyle.Success).setEmoji('➕'),
-                    new ButtonBuilder().setCustomId(`vc_kick_${voiceChannel.id}`).setLabel('Espelli').setStyle(ButtonStyle.Danger).setEmoji('👢')
+                    new ButtonBuilder().setCustomId(`vc_invite_${voiceChannel.id}`).setLabel('Invita Utente').setStyle(ButtonStyle.Success).setEmoji('➕'),
+                    new ButtonBuilder().setCustomId(`vc_kick_${voiceChannel.id}`).setLabel('Espelli Utente').setStyle(ButtonStyle.Danger).setEmoji('👢')
                 );
 
                 const row2 = new ActionRowBuilder().addComponents(
-                    new ButtonBuilder().setCustomId(`vc_lock_${voiceChannel.id}`).setLabel('Pubblica o privata').setStyle(ButtonStyle.Secondary).setEmoji('🔒'),
-                    new ButtonBuilder().setCustomId(`vc_limit_${voiceChannel.id}`).setLabel('Posti').setStyle(ButtonStyle.Secondary).setEmoji('👥')
+                    new ButtonBuilder().setCustomId(`vc_lock_${voiceChannel.id}`).setLabel('Stato: Privata / Pubblica').setStyle(ButtonStyle.Secondary).setEmoji('🔒'),
+                    new ButtonBuilder().setCustomId(`vc_limit_${voiceChannel.id}`).setLabel('Cambia Posti').setStyle(ButtonStyle.Secondary).setEmoji('👥')
                 );
 
-                await textChannel.send({
-                    content: `<@${member.id}> Benvenuto nella tua stanza privata!`,
+                // Invia il pannello direttamente nella chat integrata della vocale appena creata!
+                await voiceChannel.send({
+                    content: `<@${member.id}>`,
                     embeds: [embed],
                     components: [row1, row2]
                 });
@@ -82,79 +79,145 @@ module.exports = {
             }
         }
 
-        // Controllo svuotamento stanze (quando un utente esce da una stanza privata)
+        // Controllo svuotamento stanze
         if (oldState.channel && activePrivateRooms.has(oldState.channelId)) {
-            const roomData = activePrivateRooms.get(oldState.channelId);
             const channel = oldState.channel;
 
-            // Se il canale vocale è rimasto vuoto
             if (channel.members.size === 0) {
                 setTimeout(async () => {
                     try {
-                        // Ricontrolla se è ancora vuoto dopo qualche secondo
                         const freshChannel = guild.channels.cache.get(oldState.channelId);
                         if (freshChannel && freshChannel.members.size === 0) {
                             activePrivateRooms.delete(oldState.channelId);
+                            // Elimina direttamente il canale vocale (che rimuoverà in automatico anche la sua chat integrata)
                             await freshChannel.delete().catch(() => {});
-                            
-                            const textCh = guild.channels.cache.get(roomData.textChannelId);
-                            if (textCh) await textCh.delete().catch(() => {});
                         }
                     } catch (e) {}
-                }, 5000); // 5 secondi di attesa prima di eliminare
+                }, 5000);
             }
         }
     },
 
-    async handleButton(interaction) {
-        if (!interaction.isButton()) return;
+    async handleButtonOrMenu(interaction) {
+        if (!interaction.isButton() && !interaction.isUserSelectMenu()) return;
+        
         const customId = interaction.customId;
-        if (!customId.startsWith('vc_')) return;
 
-        const parts = customId.split('_');
-        const action = parts[1];
-        const vcId = parts[2];
+        // Gestione dei pulsanti
+        if (interaction.isButton()) {
+            if (!customId.startsWith('vc_')) return;
 
-        const roomData = activePrivateRooms.get(vcId);
-        if (!roomData) {
-            return interaction.reply({ content: '❌ Questa stanza non è più attiva o è stata chiusa.', ephemeral: true });
-        }
+            const parts = customId.split('_');
+            const action = parts[1];
+            const vcId = parts[2];
 
-        // Solo il proprietario della stanza può usare i bottoni
-        if (roomData.ownerId !== interaction.user.id) {
-            return interaction.reply({ content: '❌ Solo il creatore della stanza può utilizzare questi comandi di gestione!', ephemeral: true });
-        }
+            const roomData = activePrivateRooms.get(vcId);
+            if (!roomData) {
+                return interaction.reply({ content: '❌ Questa stanza non è più attiva o è stata chiusa.', ephemeral: true });
+            }
 
-        const guild = interaction.guild;
-        const vc = guild.channels.cache.get(vcId);
+            if (roomData.ownerId !== interaction.user.id) {
+                return interaction.reply({ content: '❌ Solo il creatore della stanza può utilizzare questi comandi di gestione!', ephemeral: true });
+            }
 
-        if (action === 'lock') {
-            // Alterna permessi: Aperta a tutti / Chiusa
-            const currentPerms = vc.permissionOverwrites.cache.get(guild.id);
-            const isPublic = currentPerms && currentPerms.allow.has(PermissionFlagsBits.Connect);
+            const guild = interaction.guild;
+            const vc = guild.channels.cache.get(vcId);
 
-            if (isPublic) {
-                await vc.permissionOverwrites.edit(guild.id, { Connect: null });
-                await interaction.reply({ content: '🔒 La stanza è ora **privata** (solo su invito).', ephemeral: true });
-            } else {
-                await vc.permissionOverwrites.edit(guild.id, { Connect: true });
-                await interaction.reply({ content: '🔓 La stanza è ora **pubblica** (tutti possono entrare).', ephemeral: true });
+            if (action === 'lock') {
+                const currentPerms = vc.permissionOverwrites.cache.get(guild.id);
+                const isPublic = currentPerms && currentPerms.allow.has(PermissionFlagsBits.Connect);
+
+                if (isPublic) {
+                    await vc.permissionOverwrites.edit(guild.id, { Connect: null });
+                    await interaction.reply({ content: '🔒 La stanza è ora **privata** (solo su invito o autorizzati).', ephemeral: true });
+                } else {
+                    await vc.permissionOverwrites.edit(guild.id, { Connect: true });
+                    await interaction.reply({ content: '🔓 La stanza è ora **pubblica** (chiunque può entrare).', ephemeral: true });
+                }
+            }
+            else if (action === 'invite') {
+                const userSelect = new UserSelectMenuBuilder()
+                    .setCustomId(`vc_select_invite_${vcId}`)
+                    .setPlaceholder('Seleziona l\'utente da far entrare...')
+                    .setMinValues(1)
+                    .setMaxValues(1);
+
+                await interaction.reply({
+                    content: '➕ **Seleziona l\'utente che desideri autorizzare nella tua stanza:**',
+                    components: [new ActionRowBuilder().addComponents(userSelect)],
+                    ephemeral: true
+                });
+            }
+            else if (action === 'kick') {
+                const userSelect = new UserSelectMenuBuilder()
+                    .setCustomId(`vc_select_kick_${vcId}`)
+                    .setPlaceholder('Seleziona l\'utente da espellere...')
+                    .setMinValues(1)
+                    .setMaxValues(1);
+
+                await interaction.reply({
+                    content: '👢 **Seleziona l\'utente da rimuovere dalla tua stanza:**',
+                    components: [new ActionRowBuilder().addComponents(userSelect)],
+                    ephemeral: true
+                });
+            }
+            else if (action === 'limit') {
+                const limits = [2, 5, 10, 0]; // 0 = illimitati
+                const currentLimit = vc.userLimit;
+                const nextLimitIndex = (limits.indexOf(currentLimit) + 1) % limits.length;
+                const newLimit = limits[nextLimitIndex];
+
+                await vc.setUserLimit(newLimit);
+                await interaction.reply({ content: `👥 Limite posti aggiornato a: **${newLimit === 0 ? 'Illimitati' : newLimit}**`, ephemeral: true });
             }
         }
-        else if (action === 'invite') {
-            await interaction.reply({ content: '💡 Per far entrare un amico, trascinalo direttamente dentro la vocale o digita il suo nome nei permessi del canale.', ephemeral: true });
-        }
-        else if (action === 'kick') {
-            await interaction.reply({ content: '👢 Per espellere qualcuno, disconnettilo temporaneamente dal canale vocale.', ephemeral: true });
-        }
-        else if (action === 'limit') {
-            const limits = [2, 5, 10, 0]; // 0 = illimitati
-            const currentLimit = vc.userLimit;
-            const nextLimitIndex = (limits.indexOf(currentLimit) + 1) % limits.length;
-            const newLimit = limits[nextLimitIndex];
 
-            await vc.setUserLimit(newLimit);
-            await interaction.reply({ content: `👥 Limite posti aggiornato a: **${newLimit === 0 ? 'Illimitati' : newLimit}**`, ephemeral: true });
+        // Gestione dei menu a tendina per la selezione utente (Invito / Espulsione)
+        if (interaction.isUserSelectMenu()) {
+            if (!customId.startsWith('vc_select_')) return;
+
+            const parts = customId.split('_');
+            const subAction = parts[2]; // 'invite' o 'kick'
+            const vcId = parts[3];
+
+            const roomData = activePrivateRooms.get(vcId);
+            if (!roomData) {
+                return interaction.reply({ content: '❌ Questa stanza non è più attiva.', ephemeral: true });
+            }
+
+            const targetUserId = interaction.values[0];
+            const guild = interaction.guild;
+            const vc = guild.channels.cache.get(vcId);
+
+            if (!vc) {
+                return interaction.reply({ content: '❌ Canale vocale non trovato.', ephemeral: true });
+            }
+
+            if (subAction === 'invite') {
+                await vc.permissionOverwrites.edit(targetUserId, {
+                    ViewChannel: true,
+                    Connect: true,
+                    Speak: true
+                });
+
+                await interaction.update({
+                    content: `✅ L'utente <@${targetUserId}> è stato **autorizzato** ad entrare nella tua stanza!`,
+                    components: []
+                });
+            } 
+            else if (subAction === 'kick') {
+                await vc.permissionOverwrites.delete(targetUserId).catch(() => {});
+                
+                const targetMember = await guild.members.fetch(targetUserId).catch(() => null);
+                if (targetMember && targetMember.voice.channelId === vcId) {
+                    await targetMember.voice.disconnect().catch(() => {});
+                }
+
+                await interaction.update({
+                    content: `👢 L'utente <@${targetUserId}> è stato **rimosso ed espulso** dalla tua stanza.`,
+                    components: []
+                });
+            }
         }
     }
 };
