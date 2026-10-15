@@ -16,7 +16,8 @@ const client = new Client({
         GatewayIntentBits.Guilds,
         GatewayIntentBits.GuildMessages,
         GatewayIntentBits.MessageContent,
-        GatewayIntentBits.GuildMembers
+        GatewayIntentBits.GuildMembers,
+        GatewayIntentBits.GuildVoiceStates // Necessario per le stanze vocali temporanee
     ],
     partials: [Partials.Channel]
 });
@@ -25,11 +26,13 @@ const client = new Client({
 const ticketHandler = require('./events/ticketHandler');
 const ticketButtons = require('./events/ticketButtons');
 const guildMemberAdd = require('./events/guildMemberAdd'); 
+const tempVcHandler = require('./events/tempVcHandler'); // Importa il gestore delle stanze vocali private
 const setupCommand = require('./commands/setup-ticket');
 const moderationCommands = require('./commands/moderation-commands');
 const ticketManageCommand = require('./commands/ticket-manage');
 const socialConfigCommand = require('./commands/social-config');
 const setupStoreCommand = require('./commands/setup-store');
+const setupTempVcCommand = require('./commands/setup-temp-vc'); // Importa il comando setup stanze private
 const customModeration = require('./events/customModeration'); // Importa la moderazione custom
 
 // Mappe temporanee per memorizzare i dati dei pannelli e delle recensioni
@@ -125,8 +128,23 @@ client.on('guildMemberAdd', async member => {
     await guildMemberAdd.execute(member);
 });
 
+// -------------------------------------------------------------
+// GESTIONE STANZE VOCALI TEMPORANEE (Joint to Create)
+// -------------------------------------------------------------
+client.on('voiceStateUpdate', async (oldState, newState) => {
+    await tempVcHandler.handleVoiceState(oldState, newState, client);
+});
+
 client.on('interactionCreate', async interaction => {
     
+    // -------------------------------------------------------------
+    // GESTIONE PULSANTI GESTIONE STANZA VOCALE PRIVATA
+    // -------------------------------------------------------------
+    if (interaction.isButton() && interaction.customId.startsWith('vc_')) {
+        await tempVcHandler.handleButton(interaction);
+        return;
+    }
+
     // -------------------------------------------------------------
     // GESTIONE AUTO RUOLI CON PULSANTI (TOGGLE)
     // -------------------------------------------------------------
@@ -319,7 +337,7 @@ client.on('interactionCreate', async interaction => {
             await targetUser.send(`🕒 **Gaming Relax | Aggiornamento Prenotazione**\nLo staff ha visionato la tua richiesta di consulenza e ti propone questo orario/modifica:\n\n> *"${customMessage}"*\n\nContatta lo staff o rispondi nei canali dedicati per confermare.`);
         } catch (err) {
             console.error('Impossibile inviare il DM all\'utente:', err);
-            return interaction.editReply({ content: '⚠️️ Orario inviato, ma non è stato possibile inviare il DM all\'utente (potrebbe avere i messaggi privati chiusi).' });
+            return interaction.editReply({ content: '⚠️ Orario inviato, ma non è stato possibile inviare il DM all\'utente (potrebbe avere i messaggi privati chiusi).' });
         }
 
         await interaction.editReply({ content: '✅ Nuovo orario inviato con successo all\'utente tramite messaggio privato (DM)!' });
@@ -706,6 +724,9 @@ client.on('interactionCreate', async interaction => {
         else if (commandName === 'setup-ticket') {
             await setupCommand.execute(interaction);
         } 
+        else if (commandName === 'setup-temp-vc') {
+            await setupTempVcCommand.execute(interaction);
+        }
         else if (commandName === 'setup-giveaway') {
             const setupGw = require('./commands/setup-giveaway');
             await setupGw.execute(interaction);
@@ -722,7 +743,7 @@ client.on('interactionCreate', async interaction => {
                     { label: '🛒 Store & Tastiere Custom', value: 'help_store', description: 'Informazioni su ordini, prodotti e personalizzazioni' },
                     { label: '🖥️ Consulenze & Build PC', value: 'help_booking', description: 'Come prenotare una consulenza hardware' },
                     { label: '🎫 Ticket & Assistenza', value: 'help_tickets', description: 'Come aprire un ticket e ricevere supporto' },
-                    { label: '🏷️️ Ruoli & Notifiche', value: 'help_roles', description: 'Come personalizzare i tuoi ruoli nel server' },
+                    { label: '🏷️ Ruoli & Notifiche', value: 'help_roles', description: 'Come personalizzare i tuoi ruoli nel server' },
                     { label: '❓ FAQ & Regolamento', value: 'help_faq_rules', description: 'Dove trovare le regole e le domande frequenti' }
                 ]);
 
@@ -1166,6 +1187,7 @@ client.once('ready', async () => {
             ticketManageCommand.data.toJSON(),
             socialConfigCommand.data.toJSON(),
             setupStoreCommand.data.toJSON(),
+            setupTempVcCommand.data.toJSON(),
             new SlashCommandBuilder().setName('setup-ticket').setDescription('Invia il pannello dei ticket'),
             new SlashCommandBuilder().setName('setup-giveaway').setDescription('Crea un pannello interattivo per configurare un giveaway'),
             new SlashCommandBuilder().setName('setup-reaction-roles').setDescription('Invia il pannello per auto-assegnarsi i ruoli tramite pulsanti'),
