@@ -1,5 +1,4 @@
-const { ChannelType, PermissionFlagsBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, UserSelectMenuBuilder } = require('cii') // Discord.js nativo sotto
-const { ChannelType, PermissionFlagsBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const { ChannelType, PermissionFlagsBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, UserSelectMenuBuilder } = require('discord.js');
 
 // Mappa per memorizzare i dati delle stanze: key = vocalChannelId, value = { ownerId, textChannelId }
 const activePrivateRooms = new Map();
@@ -53,7 +52,7 @@ module.exports = {
                     textChannelId: textChannel.id
                 });
 
-                // Invia il pannello di controllo nella chat testuale della stanza (stile secondo screenshot)
+                // Invia il pannello di controllo nella chat testuale della stanza
                 const embed = new EmbedBuilder()
                     .setColor('#2b2d31')
                     .setTitle('🔐 La tua stanza')
