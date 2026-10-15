@@ -5,7 +5,7 @@ const { ChannelType, PermissionFlagsBits, EmbedBuilder, ActionRowBuilder, Button
 const activePrivateRooms = new Map();
 
 // ID del canale vocale che fa da generatore (MODIFICALO con l'ID del tuo canale "Crea Stanza")
-const CREATOR_CHANNEL_ID = 'INSERISCI_QUI_ID_DEL_CANALE_VOCALE_CREATORE';
+const CREATOR_CHANNEL_ID = '1560152157532061740';
 
 module.exports = {
     activePrivateRooms,
