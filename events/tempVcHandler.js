@@ -1,13 +1,52 @@
-const { ChannelType, PermissionFlagsBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, UserSelectMenuBuilder } = require('discord.js');
+const { ChannelType, PermissionFlagsBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, UserSelectMenuBuilder, ModalBuilder, TextInputBuilder, TextInputStyle } = require('discord.js');
 
-// Mappa per memorizzare i dati delle stanze: key = vocalChannelId, value = { ownerId }
+// Mappa per memorizzare i dati delle stanze: key = vocalChannelId, value = { ownerId, isPublic, userLimit }
 const activePrivateRooms = new Map();
 
-// ID del canale vocale generatore (MODIFICALO con il tuo ID)
+// ID del canale vocale generatore
 const CREATOR_CHANNEL_ID = '1560154445445074994';
 
-// ID della categoria in cui verranno creati i canali vocali temporanei (puoi modificarlo o lasciarlo vuoto se usi la stessa categoria del generatore)
+// ID della categoria in cui verranno creati i canali vocali temporanei
 const TEMP_VC_CATEGORY_ID = '1560161153512906833'; 
+
+// Funzione per generare l'embed dinamico del pannello
+function generateControlPanel(guild, ownerId, isPublic, userLimit) {
+    const limitText = userLimit === 0 ? 'Illimitati' : `${userLimit} Posti`;
+    const statusText = isPublic ? '🔓 Pubblica (Tutti possono entrare)' : '🔒 Privata (Solo su invito)';
+
+    return new EmbedBuilder()
+        .setColor('#8A2BE2')
+        .setTitle('🎙️ | Pannello di Controllo Stanza Vocale')
+        .setDescription(
+            `Benvenuto nella tua stanza privata, <@${ownerId}>!\n\n` +
+            `Gestisci ogni dettaglio della tua vocale in tempo reale utilizzando i pulsanti interattivi sottostanti.`
+        )
+        .addFields(
+            { name: '🛡️ Stato Attuale', value: statusText, inline: true },
+            { name: '👥 Limite Posti', value: limitText, inline: true }
+        )
+        .setFooter({ text: 'Gaming Relax • Voice Management System', iconURL: guild.iconURL() || null })
+        .setTimestamp();
+}
+
+// Funzione per generare i componenti dinamici dei pulsanti
+function generateControlRows(vcId, isPublic) {
+    const lockLabel = isPublic ? 'Rendi Privata' : 'Rendi Pubblica';
+    const lockStyle = isPublic ? ButtonStyle.Danger : ButtonStyle.Success;
+
+    const row1 = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId(`vc_invite_${vcId}`).setLabel('Invita Utente').setStyle(ButtonStyle.Primary).setEmoji('➕'),
+        new ButtonBuilder().setCustomId(`vc_kick_${vcId}`).setLabel('Espelli Utente').setStyle(ButtonStyle.Secondary).setEmoji('👢'),
+        new ButtonBuilder().setCustomId(`vc_lock_${vcId}`).setLabel(lockLabel).setStyle(lockStyle).setEmoji('🔒')
+    );
+
+    const row2 = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId(`vc_limit_${vcId}`).setLabel('Cambia Posti').setStyle(ButtonStyle.Secondary).setEmoji('👥'),
+        new ButtonBuilder().setCustomId(`vc_name_${vcId}`).setLabel('Rinomina Stanza').setStyle(ButtonStyle.Secondary).setEmoji('✏️')
+    );
+
+    return [row1, row2];
+}
 
 module.exports = {
     activePrivateRooms,
@@ -20,10 +59,9 @@ module.exports = {
         // Utente entra nel canale generatore
         if (newState.channelId === CREATOR_CHANNEL_ID) {
             try {
-                // Usa la categoria dedicata se impostata, altrimenti quella del generatore
                 const parentCategory = TEMP_VC_CATEGORY_ID || newState.channel.parentId;
 
-                // Crea il canale vocale privato (con chat testuale integrata nativa)
+                // Crea il canale vocale privato (con chat integrata)
                 const voiceChannel = await guild.channels.create({
                     name: `🔒 Stanza di ${member.user.username}`,
                     type: ChannelType.GuildVoice,
@@ -38,40 +76,21 @@ module.exports = {
                 // Sposta l'utente nel suo nuovo canale vocale
                 await member.voice.setChannel(voiceChannel);
 
-                // Salva nella mappa (non serve più il canale testuale separato!)
+                // Salva i dati iniziali nella mappa (Privata di default, limite a 5)
                 activePrivateRooms.set(voiceChannel.id, {
-                    ownerId: member.id
+                    ownerId: member.id,
+                    isPublic: false,
+                    userLimit: 5
                 });
 
-                // Embed estetico in pieno stile Gaming Relax
-                const embed = new EmbedBuilder()
-                    .setColor('#8A2BE2')
-                    .setTitle('🔐 Pannello Gestione Stanza Privata')
-                    .setDescription(
-                        `Benvenuto nella tua stanza, <@${member.id}>!\n\n` +
-                        `Questa vocale è protetta e **privata**. Solo tu decidi chi può entrare.\n` +
-                        `Usa i pulsanti sottostanti per gestire l'accesso, i posti o lo stato della stanza direttamente qui nella chat della vocale!\n\n` +
-                        `_Nota: La stanza si eliminerà automaticamente pochi secondi dopo che l'ultimo utente sarà uscito._`
-                    )
-                    .setFooter({ text: 'Gaming Relax • Voice Manager', iconURL: guild.iconURL() || null })
-                    .setTimestamp();
+                const embed = generateControlPanel(guild, member.id, false, 5);
+                const rows = generateControlRows(voiceChannel.id, false);
 
-                // Pulsanti di controllo principali
-                const row1 = new ActionRowBuilder().addComponents(
-                    new ButtonBuilder().setCustomId(`vc_invite_${voiceChannel.id}`).setLabel('Invita Utente').setStyle(ButtonStyle.Success).setEmoji('➕'),
-                    new ButtonBuilder().setCustomId(`vc_kick_${voiceChannel.id}`).setLabel('Espelli Utente').setStyle(ButtonStyle.Danger).setEmoji('👢')
-                );
-
-                const row2 = new ActionRowBuilder().addComponents(
-                    new ButtonBuilder().setCustomId(`vc_lock_${voiceChannel.id}`).setLabel('Stato: Privata / Pubblica').setStyle(ButtonStyle.Secondary).setEmoji('🔒'),
-                    new ButtonBuilder().setCustomId(`vc_limit_${voiceChannel.id}`).setLabel('Cambia Posti').setStyle(ButtonStyle.Secondary).setEmoji('👥')
-                );
-
-                // Invia il pannello direttamente nella chat integrata della vocale appena creata!
+                // Invia il pannello direttamente nella chat integrata della vocale
                 await voiceChannel.send({
                     content: `<@${member.id}>`,
                     embeds: [embed],
-                    components: [row1, row2]
+                    components: rows
                 });
 
             } catch (err) {
@@ -89,7 +108,6 @@ module.exports = {
                         const freshChannel = guild.channels.cache.get(oldState.channelId);
                         if (freshChannel && freshChannel.members.size === 0) {
                             activePrivateRooms.delete(oldState.channelId);
-                            // Elimina direttamente il canale vocale (che rimuoverà in automatico anche la sua chat integrata)
                             await freshChannel.delete().catch(() => {});
                         }
                     } catch (e) {}
@@ -99,11 +117,11 @@ module.exports = {
     },
 
     async handleButtonOrMenu(interaction) {
-        if (!interaction.isButton() && !interaction.isUserSelectMenu()) return;
+        if (!interaction.isButton() && !interaction.isUserSelectMenu() && !interaction.isModalSubmit()) return;
         
         const customId = interaction.customId;
 
-        // Gestione dei pulsanti
+        // 1. Gestione dei pulsanti
         if (interaction.isButton()) {
             if (!customId.startsWith('vc_')) return;
 
@@ -124,16 +142,18 @@ module.exports = {
             const vc = guild.channels.cache.get(vcId);
 
             if (action === 'lock') {
-                const currentPerms = vc.permissionOverwrites.cache.get(guild.id);
-                const isPublic = currentPerms && currentPerms.allow.has(PermissionFlagsBits.Connect);
+                roomData.isPublic = !roomData.isPublic;
 
-                if (isPublic) {
-                    await vc.permissionOverwrites.edit(guild.id, { Connect: null });
-                    await interaction.reply({ content: '🔒 La stanza è ora **privata** (solo su invito o autorizzati).', ephemeral: true });
-                } else {
+                if (roomData.isPublic) {
                     await vc.permissionOverwrites.edit(guild.id, { Connect: true });
-                    await interaction.reply({ content: '🔓 La stanza è ora **pubblica** (chiunque può entrare).', ephemeral: true });
+                } else {
+                    await vc.permissionOverwrites.edit(guild.id, { Connect: null });
                 }
+
+                const updatedEmbed = generateControlPanel(guild, roomData.ownerId, roomData.isPublic, roomData.userLimit);
+                const updatedRows = generateControlRows(vcId, roomData.isPublic);
+
+                await interaction.update({ embeds: [updatedEmbed], components: updatedRows });
             }
             else if (action === 'invite') {
                 const userSelect = new UserSelectMenuBuilder()
@@ -162,17 +182,31 @@ module.exports = {
                 });
             }
             else if (action === 'limit') {
-                const limits = [2, 5, 10, 0]; // 0 = illimitati
-                const currentLimit = vc.userLimit;
-                const nextLimitIndex = (limits.indexOf(currentLimit) + 1) % limits.length;
-                const newLimit = limits[nextLimitIndex];
+                // Apre il modale per inserire manualmente il numero di posti
+                const modal = new ModalBuilder()
+                    .setCustomId(`vc_modal_limit_${vcId}`)
+                    .setTitle('👥 Imposta Limite Posti');
 
-                await vc.setUserLimit(newLimit);
-                await interaction.reply({ content: `👥 Limite posti aggiornato a: **${newLimit === 0 ? 'Illimitati' : newLimit}**`, ephemeral: true });
+                const limitInput = new TextInputBuilder()
+                    .setCustomId('limit_number_input')
+                    .setLabel('Numero massimo di utenti (0 = illimitati)')
+                    .setStyle(TextInputStyle.Short)
+                    .setPlaceholder('Es: 5')
+                    .setRequired(true)
+                    .setMaxLength(2);
+
+                modal.addComponents(new ActionRowBuilder().addComponents(limitInput));
+                await interaction.showModal(modal);
+            }
+            else if (action === 'name') {
+                await interaction.reply({ 
+                    content: '✏️ Per rinominare la stanza, puoi cliccare con il tasto destro sul canale vocale e selezionare **Modifica Canale**.', 
+                    ephemeral: true 
+                });
             }
         }
 
-        // Gestione dei menu a tendina per la selezione utente (Invito / Espulsione)
+        // 2. Gestione dei menu a tendina per la selezione utente (Invito / Espulsione)
         if (interaction.isUserSelectMenu()) {
             if (!customId.startsWith('vc_select_')) return;
 
@@ -218,6 +252,47 @@ module.exports = {
                     components: []
                 });
             }
+        }
+
+        // 3. Gestione del Modale per il limite posti inserito a mano
+        if (interaction.isModalSubmit()) {
+            if (!customId.startsWith('vc_modal_limit_')) return;
+
+            const vcId = customId.replace('vc_modal_limit_', '');
+            const roomData = activePrivateRooms.get(vcId);
+
+            if (!roomData) {
+                return interaction.reply({ content: '❌ Questa stanza non è più attiva.', ephemeral: true });
+            }
+
+            const rawValue = interaction.fields.getTextInputValue('limit_number_input');
+            const newLimit = parseInt(rawValue, 10);
+
+            if (isNaN(newLimit) || newLimit < 0 || newLimit > 99) {
+                return interaction.reply({ content: '❌ Inserisci un numero valido compreso tra `0` e `99`.', ephemeral: true });
+            }
+
+            roomData.userLimit = newLimit;
+
+            const guild = interaction.guild;
+            const vc = guild.channels.cache.get(vcId);
+            if (vc) {
+                await vc.setUserLimit(newLimit);
+            }
+
+            await interaction.deferUpdate();
+
+            // Aggiorna il pannello originale nella chat della vocale in tempo reale
+            try {
+                const messages = await vc.messages.fetch({ limit: 10 });
+                const panelMessage = messages.find(m => m.embeds.length > 0 && m.embeds[0].title?.includes('Pannello di Controllo Stanza Vocale'));
+
+                if (panelMessage) {
+                    const updatedEmbed = generateControlPanel(guild, roomData.ownerId, roomData.isPublic, roomData.userLimit);
+                    const updatedRows = generateControlRows(vcId, roomData.isPublic);
+                    await panelMessage.edit({ embeds: [updatedEmbed], components: updatedRows });
+                }
+            } catch (e) {}
         }
     }
 };
