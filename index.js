@@ -138,10 +138,11 @@ client.on('voiceStateUpdate', async (oldState, newState) => {
 client.on('interactionCreate', async interaction => {
     
     // -------------------------------------------------------------
-    // GESTIONE PULSANTI E MENU GESTIONE STANZE VOCALI PRIVATE
+    // GESTIONE PULSANTI, MENU E MODALI STANZE VOCALI PRIVATE
     // -------------------------------------------------------------
     if ((interaction.isButton() && interaction.customId.startsWith('vc_')) || 
-        (interaction.isUserSelectMenu() && interaction.customId.startsWith('vc_select_'))) {
+        (interaction.isUserSelectMenu() && interaction.customId.startsWith('vc_select_')) ||
+        (interaction.isModalSubmit() && interaction.customId.startsWith('vc_modal_limit_'))) {
         await tempVcHandler.handleButtonOrMenu(interaction);
         return;
     }
