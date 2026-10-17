@@ -18,6 +18,7 @@ module.exports = {
             supporto_registrazione: 'Supporto-Registrazione',
             gift_card: 'Gift-Card',
             trasferimento_vip: 'Trasferimento-VIP',
+            richiesta_grafica: 'Richiesta-Grafica',
             store_altro: 'Store-Altro',
             candidature: 'Candidatura',
             partnership: 'Partnership',
