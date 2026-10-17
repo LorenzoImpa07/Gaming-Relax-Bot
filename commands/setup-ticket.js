@@ -15,10 +15,11 @@ module.exports = {
                 '• 💎 **Segnala un Bug:** Se hai trovato un Bug segnalalo subito.\n' +
                 '• 🔌 **Supporto registrazione:** Se hai problemi con la registrazione nello store.\n\n' +
                 '━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
-                '🛒 **Store**\n' +
-                'Seleziona la categoria più adatta per ricevere supporto con il nostro Store:\n' +
+                '🛒 **Store & Grafica**\n' +
+                'Seleziona la categoria più adatta per ricevere supporto con il nostro Store o i concept visivi:\n' +
                 '• 💳 **Paga con Gift Card:** Acquista dallo Store con una Gift Card.\n' +
                 '• 👑 **Trasferimento Gift Card:** Trasferisci la tua Gift Card su un altro account.\n' +
+                '• 🎨 **Richiesta Grafica:** Richiedi banner, concept o design personalizzati.\n' +
                 '• ❓ **Altro:** Se ti serve aiuto con il nostro store.\n\n' +
                 '━━━━━━━━━━━━━━━━━━━━━━━\n\n' +
                 '👥 **Candidature**\n' +
@@ -43,6 +44,7 @@ module.exports = {
                     { label: 'Supporto registrazione', value: 'supporto_registrazione', description: 'Problemi con la registrazione', emoji: '🔌' },
                     { label: 'Paga con gift card', value: 'gift_card', description: 'Acquista dallo Store con gift card', emoji: '💳' },
                     { label: 'Trasferimento Gift Card', value: 'trasferimento_vip', description: 'Trasferisci la tua Gift Card su un altro account', emoji: '👑' },
+                    { label: 'Richiesta Grafica', value: 'richiesta_grafica', description: 'Richiedi concept, banner o design personalizzati', emoji: '🎨' },
                     { label: 'Store - Altro', value: 'store_altro', description: 'Aiuto generale con lo store', emoji: '❓' },
                     { label: 'Candidature', value: 'candidature', description: 'Completa la procedura di candidatura', emoji: '👥' },
                     { label: 'Partnership', value: 'partnership', description: 'Proponi una partnership per il tuo progetto', emoji: '🤝' },
