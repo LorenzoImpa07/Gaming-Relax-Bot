@@ -27,6 +27,7 @@ const ticketHandler = require('./events/ticketHandler');
 const ticketButtons = require('./events/ticketButtons');
 const guildMemberAdd = require('./events/guildMemberAdd'); 
 const tempVcHandler = require('./events/tempVcHandler'); // Importa il gestore delle stanze vocali private
+const communityTools = require('./commands/community-tools'); // Importa i comandi Sondaggio ed Evento
 const setupCommand = require('./commands/setup-ticket');
 const moderationCommands = require('./commands/moderation-commands');
 const ticketManageCommand = require('./commands/ticket-manage');
@@ -82,7 +83,7 @@ async function sendVideoNotification(client, platform, videoData) {
 
     const embed = new EmbedBuilder()
         .setColor(currentPlatform.color)
-        .setTitle(`${currentPlatform.emoji} Nuovo video su${currentPlatform.name}!`)
+        .setTitle(`${currentPlatform.emoji} Nuovo video su ${currentPlatform.name}!`)
         .setDescription(`**${videoData.title}**\n\nUn nuovo contenuto è appena stato pubblicato. Corri a vederlo!`)
         .setAuthor({
             name: "Gaming Relax",
@@ -714,6 +715,11 @@ client.on('interactionCreate', async interaction => {
             return;
         }
 
+        if (commandName === 'sondaggio' || commandName === 'evento') {
+            await communityTools.execute(interaction);
+            return;
+        }
+
         if (commandName === 'ticket') {
             await ticketManageCommand.execute(interaction);
         }
@@ -1190,6 +1196,7 @@ client.once('ready', async () => {
             socialConfigCommand.data.toJSON(),
             setupStoreCommand.data.toJSON(),
             setupTempVcCommand.data.toJSON(),
+            ...communityTools.data.map(cmd => cmd.toJSON()), // Registra /sondaggio e /evento
             new SlashCommandBuilder().setName('setup-ticket').setDescription('Invia il pannello dei ticket'),
             new SlashCommandBuilder().setName('setup-giveaway').setDescription('Crea un pannello interattivo per configurare un giveaway'),
             new SlashCommandBuilder().setName('setup-reaction-roles').setDescription('Invia il pannello per auto-assegnarsi i ruoli tramite pulsanti'),
