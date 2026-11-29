@@ -1,8 +1,38 @@
-const { PermissionFlagsBits } = require('discord.js');
+const { PermissionFlagsBits, EmbedBuilder } = require('discord.js');
 
 const UNVERIFIED_ROLE_ID = '1576695288805200123';
 const USER_ROLE_ID = '1540361370149724240';
 const VERIFIED_ROLE_ID = '1576695355641307177';
+const VERIFICATION_LOG_CHANNEL_ID = 'INSERISCI_QUI_ID_CANALE_LOG'; // Sostituisci con l'ID del canale log verifiche
+
+async function sendVerificationLog(guild, member, addedRoleIds, removedUnverified) {
+    if (!VERIFICATION_LOG_CHANNEL_ID || VERIFICATION_LOG_CHANNEL_ID === 'INSERISCI_QUI_ID_CANALE_LOG') {
+        return;
+    }
+
+    const logChannel = await guild.channels.fetch(VERIFICATION_LOG_CHANNEL_ID).catch(() => null);
+    if (!logChannel || !logChannel.isTextBased()) return;
+
+    const addedMentions = addedRoleIds.length > 0
+        ? addedRoleIds.map(id => `<@&${id}>`).join(', ')
+        : 'Nessun nuovo ruolo aggiunto (già posseduti)';
+
+    const logEmbed = new EmbedBuilder()
+        .setColor('#57f287')
+        .setTitle('✅ Utente Verificato')
+        .setThumbnail(member.user.displayAvatarURL({ dynamic: true }))
+        .addFields(
+            { name: '👤 Utente', value: `${member.user.tag} (<@${member.id}>)\n\`${member.id}\``, inline: false },
+            { name: '➕ Ruoli assegnati', value: addedMentions, inline: true },
+            { name: '➖ Non Verificato', value: removedUnverified ? 'Rimosso' : 'Non presente', inline: true }
+        )
+        .setFooter({ text: 'Gaming Relax | Log Verifiche' })
+        .setTimestamp();
+
+    await logChannel.send({ embeds: [logEmbed] }).catch(err => {
+        console.error('Errore invio log verifica:', err);
+    });
+}
 
 module.exports = {
     async handleMemberJoin(member) {
@@ -64,9 +94,13 @@ module.exports = {
                 await member.roles.add(rolesToAdd, 'Verifica utente completata');
             }
 
+            let removedUnverified = false;
             if (unverifiedRole && member.roles.cache.has(UNVERIFIED_ROLE_ID)) {
                 await member.roles.remove(UNVERIFIED_ROLE_ID, 'Verifica utente completata');
+                removedUnverified = true;
             }
+
+            await sendVerificationLog(guild, member, rolesToAdd, removedUnverified);
 
             return interaction.editReply({
                 content: '🎉 Verifica completata! Ti sono stati assegnati i ruoli **Utente** e **Verificato** ed è stato rimosso il ruolo **Non Verificato**.'
