@@ -26,10 +26,12 @@ const client = new Client({
 // Import handlers & commands
 const ticketHandler = require('./events/ticketHandler');
 const ticketButtons = require('./events/ticketButtons');
-const guildMemberAdd = require('./events/guildMemberAdd'); 
+const guildMemberAdd = require('./events/guildMemberAdd');
+const verificationHandler = require('./events/verificationHandler'); // Importa il gestore verifiche
 const tempVcHandler = require('./events/tempVcHandler'); // Importa il gestore delle stanze vocali private
 const communityTools = require('./commands/community-tools'); // Importa i comandi Sondaggio ed Evento
 const setupStatsCommand = require('./commands/setup-stats'); // Importa il comando setup statistiche
+const setupVerificaCommand = require('./commands/setup-verifica'); // Importa il comando setup verifica
 const setupCommand = require('./commands/setup-ticket');
 const moderationCommands = require('./commands/moderation-commands');
 const ticketManageCommand = require('./commands/ticket-manage');
@@ -125,9 +127,10 @@ client.on('messageCreate', async message => {
 });
 
 // -------------------------------------------------------------
-// GESTIONE EVENTO INGRESSO UTENTE (Benvenuto & Ruolo automatico)
+// GESTIONE EVENTO INGRESSO UTENTE (Benvenuto, Non Verificato & Ruolo automatico)
 // -------------------------------------------------------------
 client.on('guildMemberAdd', async member => {
+    await verificationHandler.handleMemberJoin(member);
     await guildMemberAdd.execute(member);
 });
 
@@ -139,11 +142,19 @@ client.on('voiceStateUpdate', async (oldState, newState) => {
 });
 
 client.on('interactionCreate', async interaction => {
-    
+
+    // -------------------------------------------------------------
+    // PULSANTE VERIFICA UTENTE
+    // -------------------------------------------------------------
+    if (interaction.isButton() && interaction.customId === 'verify_user_button') {
+        await verificationHandler.handleVerifyButton(interaction);
+        return;
+    }
+
     // -------------------------------------------------------------
     // GESTIONE PULSANTI, MENU E MODALI STANZE VOCALI PRIVATE
     // -------------------------------------------------------------
-    if ((interaction.isButton() && interaction.customId.startsWith('vc_')) || 
+    if ((interaction.isButton() && interaction.customId.startsWith('vc_')) ||
         (interaction.isUserSelectMenu() && interaction.customId.startsWith('vc_select_')) ||
         (interaction.isModalSubmit() && interaction.customId.startsWith('vc_modal_limit_'))) {
         await tempVcHandler.handleButtonOrMenu(interaction);
@@ -250,7 +261,6 @@ client.on('interactionCreate', async interaction => {
             .setFooter({ text: `ID Utente: ${interaction.user.id}` })
             .setTimestamp();
 
-        // Pulsanti per lo staff (Accetta / Stabilisci Orario)
         const staffRow = new ActionRowBuilder().addComponents(
             new ButtonBuilder()
                 .setCustomId(`accept_booking_${interaction.user.id}`)
@@ -276,7 +286,7 @@ client.on('interactionCreate', async interaction => {
     // 3. Lo staff clicca "Accetta" sulla prenotazione
     if (interaction.isButton() && interaction.customId.startsWith('accept_booking_')) {
         const targetUserId = interaction.customId.replace('accept_booking_', '');
-        
+
         if (!interaction.member.permissions.has(PermissionFlagsBits.ManageMessages)) {
             return interaction.reply({ content: '❌ Non hai i permessi per gestire le prenotazioni.', ephemeral: true });
         }
@@ -352,10 +362,10 @@ client.on('interactionCreate', async interaction => {
     // -------------------------------------------------------------
     // GESTIONE SISTEMA RECENSIONI TICKET (Stelle, Modale e Invio)
     // -------------------------------------------------------------
-    
+
     if (interaction.isStringSelectMenu() && interaction.customId === 'review_stars_select') {
         const selectedStars = interaction.values[0];
-        
+
         if (clientReviewCache.has(interaction.user.id)) {
             const data = clientReviewCache.get(interaction.user.id);
             data.stars = selectedStars;
@@ -510,7 +520,7 @@ client.on('interactionCreate', async interaction => {
                 title: "🎮 REGOLAMENTO — GAMING RELAX (Parte 2)",
                 desc: "**7. Truffe e comportamenti sospetti**\n• Sono severamente vietate truffe, tentativi di frode e impersonificazione dello staff.\n• Segnala immediatamente allo staff eventuali utenti o comportamenti sospetti.\n• Non condividere password, codici di verifica o dati sensibili con nessuno.\n\n" +
                       "**8. Contenuti vietati**\n• Non sono consentiti contenuti illegali, NSFW, violenti o comunque inappropriati.\n• È vietata la condivisione di malware, link sospetti o file potenzialmente dannosi.\n• Non condividere informazioni personali proprie o di altri utenti.\n\n" +
-                      "**9. Staff**\n• Le indicazioni dello staff devono essere rispettate.\n• In caso di problemi con una decisione dello staff, utilizza i canali appropriati per presentare un reclamo.\n• Non me discussioni pubbliche su provvedimenti o sanzioni.\n\n" +
+                      "**9. Staff**\n• Le indicazioni dello staff devono essere rispettate.\n• In caso di problemi con una decisione dello staff, utilizza i canali appropriati per presentare un reclamo.\n• Non fare discussioni pubbliche su provvedimenti o sanzioni.\n\n" +
                       "**10. Sanzioni**\nIl mancato rispetto del regolamento può comportare, in base alla gravità del comportamento:\n⚠️ Avvertimento\n🔇 Timeout / mute\n🚫 Espulsione dal server\n🔨 Ban permanente\n*Lo staff si riserva il diritto di intervenire anche in caso di comportamenti non esplicitamente descritti nel regolamento.*" +
                       "\n\n**11. Accettazione del regolamento**\nEntrando e partecipando al server Gaming Relax, accetti di rispettare questo regolamento. Grazie per far parte di Gaming Relax. 🎮⌨️"
             },
@@ -665,7 +675,7 @@ client.on('interactionCreate', async interaction => {
             help_faq_rules: {
                 title: "❓ FAQ & Regolamento",
                 desc: "Cerchi risposte rapide o vuoi consultare le linee guida?\n\n" +
-                      "• Visita il canale `❗| faq ' per leggere tutte le domande frequenti sul progetto.\n" +
+                      "• Visita il canale `❗| faq` per leggere tutte le domande frequenti sul progetto.\n" +
                       "• Visita il canale `📖│regolamento` per consultare le regole della community e dello store."
             }
         };
@@ -681,7 +691,7 @@ client.on('interactionCreate', async interaction => {
         await interaction.reply({ embeds: [embed], ephemeral: true });
         return;
     }
-     
+
     // 7. Command handling (Slash Commands)
     if (interaction.isChatInputCommand()) {
         const commandName = interaction.commandName;
@@ -727,6 +737,11 @@ client.on('interactionCreate', async interaction => {
             return;
         }
 
+        if (commandName === 'setup-verifica') {
+            await setupVerificaCommand.execute(interaction);
+            return;
+        }
+
         if (commandName === 'ticket') {
             await ticketManageCommand.execute(interaction);
         }
@@ -738,7 +753,7 @@ client.on('interactionCreate', async interaction => {
         }
         else if (commandName === 'setup-ticket') {
             await setupCommand.execute(interaction);
-        } 
+        }
         else if (commandName === 'setup-temp-vc') {
             await setupTempVcCommand.execute(interaction);
         }
@@ -827,7 +842,7 @@ client.on('interactionCreate', async interaction => {
                     "> 🖥️ **Setup Master** • Per condividere e mostrare le foto della propria scrivania.\n" +
                     "> 🎨 **Design Fan** • Per seguire da vicino i lavori grafici e i concept delle tastiere.\n\n" +
                     "🛒 **Store & Novità**\n" +
-                    "> 🛒 **Store Updates** • Per ricevere notifiche immediate sui nouveaux drop, colorway e prodotti nello store.\n" +
+                    "> 🛒 **Store Updates** • Per ricevere notifiche immediate sui nuovi drop, colorway e prodotti nello store.\n" +
                     "> 🏷️ **Sconti & Promo** • Per non perderti codici sconto e promozioni speciali sulle tastiere custom.\n\n" +
                     "🎮 **Gaming**\n" +
                     "> 🎮 **Gamer** • Per sbloccare la sezione dedicata al gaming.\n" +
@@ -1009,9 +1024,13 @@ client.on('interactionCreate', async interaction => {
         }
     }
 
-    // 9. Selezione del Canale (Annunci o Giveaway)
+    // 9. Selezione del Canale (Verifica, Annunci o Giveaway)
     else if (interaction.isChannelSelectMenu()) {
-        if (interaction.customId === 'select_panel_channel') {
+        if (interaction.customId === 'select_verification_channel') {
+            await setupVerificaCommand.handleChannelSelect(interaction);
+            return;
+        }
+        else if (interaction.customId === 'select_panel_channel') {
             const data = panelSetupCache.get(interaction.user.id);
             if (!data) {
                 return interaction.reply({ content: '❌ Dati scaduti o non trovati. Riprova a digitare il comando.', ephemeral: true });
@@ -1127,14 +1146,14 @@ client.on('interactionCreate', async interaction => {
                         .setDescription(currentEmbed.description.replace(/👥 \*\*Partecipanti:\*\* \d+/, `👥 **Partecipanti:** ${participants.size}`));
 
                     await gwMessage.edit({ embeds: [updatedEmbed] }).catch(() => {});
-                } 
+                }
                 else if (i.customId === 'show_participants') {
                     if (participants.size === 0) {
                         return i.reply({ content: '📋 Al momento non ci sono partecipanti registrati.', ephemeral: true });
                     }
 
                     const participantsList = Array.from(participants).map(id => `<@${id}>`).join(', ');
-                    
+
                     await i.reply({
                         content: `📋 **Elenco Partecipanti Attuali (${participants.size}):**\n${participantsList}`,
                         ephemeral: true
@@ -1172,7 +1191,7 @@ client.on('interactionCreate', async interaction => {
 
                 const winners = [];
                 const count = Math.min(data.winnersCount, participantsArray.length);
-                
+
                 for (let i = 0; i < count; i++) {
                     const randomIndex = Math.floor(Math.random() * participantsArray.length);
                     winners.push(participantsArray.splice(randomIndex, 1)[0]);
@@ -1194,7 +1213,7 @@ client.on('interactionCreate', async interaction => {
 
 client.once('ready', async () => {
     console.log(`Bot online come ${client.user.tag}!`);
-    
+
     // Registrazione automatica dei comandi Slash su Discord
     const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_TOKEN);
     await rest.put(Routes.applicationCommands(client.user.id), {
@@ -1203,8 +1222,9 @@ client.once('ready', async () => {
             socialConfigCommand.data.toJSON(),
             setupStoreCommand.data.toJSON(),
             setupTempVcCommand.data.toJSON(),
-            setupStatsCommand.data.toJSON(), // Registra /setup-stats
-            ...communityTools.data.map(cmd => cmd.toJSON()), // Registra /sondaggio e /evento
+            setupStatsCommand.data.toJSON(),
+            setupVerificaCommand.data.toJSON(),
+            ...communityTools.data.map(cmd => cmd.toJSON()),
             new SlashCommandBuilder().setName('setup-ticket').setDescription('Invia il pannello dei ticket'),
             new SlashCommandBuilder().setName('setup-giveaway').setDescription('Crea un pannello interattivo per configurare un giveaway'),
             new SlashCommandBuilder().setName('setup-reaction-roles').setDescription('Invia il pannello per auto-assegnarsi i ruoli tramite pulsanti'),
