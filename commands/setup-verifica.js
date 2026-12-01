@@ -5,9 +5,11 @@ const {
     ChannelType,
     ActionRowBuilder,
     EmbedBuilder,
+    AttachmentBuilder,
     ButtonBuilder,
     ButtonStyle
 } = require('discord.js');
+const path = require('path');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -48,33 +50,52 @@ module.exports = {
             });
         }
 
+        const logoPath = path.join(__dirname, '..', 'logo.png');
+        const logo = new AttachmentBuilder(logoPath, { name: 'logo.png' });
+
         const embed = new EmbedBuilder()
             .setColor('#2b2d31')
-            .setTitle('🛡️ Verifica Account — Gaming Relax')
+            .setAuthor({
+                name: 'GAMING RELAX • ACCESSO COMMUNITY',
+                iconURL: 'attachment://logo.png'
+            })
+            .setTitle('🛡️ Verifica il tuo Account')
             .setDescription(
-                'Benvenuto su **Gaming Relax**!\n\n' +
-                'Per accedere ai canali della community e sbloccare il tuo account, clicca sul pulsante **Verificati** qui sotto.\n\n' +
-                '• Riceverai i ruoli **Utente** e **Verificato**.\n' +
-                '• Verrà rimosso il ruolo **Non Verificato**.'
+                'Benvenuto su **Gaming Relax**.\n\n' +
+                'Clicca sul pulsante qui sotto per completare la verifica e sbloccare l’accesso ai canali del server.'
             )
-            .setFooter({ text: 'Gaming Relax | Sistema di Verifica' })
+            .setThumbnail('attachment://logo.png')
+            .addFields(
+                {
+                    name: '⚡ Accesso Immediato',
+                    value: 'Verifica istantanea con un clic per entrare nella community.',
+                    inline: true
+                },
+                {
+                    name: '🔒 Sicurezza',
+                    value: 'Protezione anti-spam e accesso ordinato ai canali.',
+                    inline: true
+                }
+            )
+            .setFooter({ text: 'Gaming Relax • Verifica Ufficiale' })
             .setTimestamp();
 
         const verifyRow = new ActionRowBuilder().addComponents(
             new ButtonBuilder()
                 .setCustomId('verify_user_button')
-                .setLabel('Verificati')
+                .setLabel('Completa Verifica')
                 .setStyle(ButtonStyle.Success)
-                .setEmoji('✅')
+                .setEmoji('🛡️')
         );
 
         await targetChannel.send({
             embeds: [embed],
-            components: [verifyRow]
+            components: [verifyRow],
+            files: [logo]
         });
 
         await interaction.update({
-            content: `✅ Pannello di verifica pubblicato con successo in <#${targetChannelId}>!`,
+            content: `✅ Pannello di verifica pubblicato in <#${targetChannelId}>.`,
             components: []
         });
     }
