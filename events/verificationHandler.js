@@ -3,7 +3,22 @@ const { PermissionFlagsBits, EmbedBuilder } = require('discord.js');
 const UNVERIFIED_ROLE_ID = '1576695288805200123';
 const USER_ROLE_ID = '1540361370149724240';
 const VERIFIED_ROLE_ID = '1576695355641307177';
-const VERIFICATION_LOG_CHANNEL_ID = 'INSERISCI_QUI_ID_CANALE_LOG'; // Sostituisci con l'ID del canale log verifiche
+const RULES_CHANNEL_ID = '1540384404072042546';
+
+const VERIFICATION_LOG_CHANNEL_ID = 'INSERISCI_QUI_ID_CANALE_LOG'; // Opzionale: ID canale log verifiche
+const REMINDER_CHANNEL_ID = '1540385892307574904'; // Opzionale: se vuoto, invia solo in DM (se l'utente ha i DM aperti)
+const REMINDER_DELAY_MS = 10 * 60 * 1000; // 10 minuti dopo l'ingresso
+
+const pendingReminders = new Map();
+
+function clearReminder(guildId, userId) {
+    const key = `${guildId}:${userId}`;
+    const timer = pendingReminders.get(key);
+    if (timer) {
+        clearTimeout(timer);
+        pendingReminders.delete(key);
+    }
+}
 
 async function sendVerificationLog(guild, member, addedRoleIds, removedUnverified) {
     if (!VERIFICATION_LOG_CHANNEL_ID || VERIFICATION_LOG_CHANNEL_ID === 'INSERISCI_QUI_ID_CANALE_LOG') {
@@ -34,6 +49,59 @@ async function sendVerificationLog(guild, member, addedRoleIds, removedUnverifie
     });
 }
 
+function scheduleUnverifiedReminder(member) {
+    const key = `${member.guild.id}:${member.id}`;
+    clearReminder(member.guild.id, member.id);
+
+    const timer = setTimeout(async () => {
+        pendingReminders.delete(key);
+
+        try {
+            const guild = await member.client.guilds.fetch(member.guild.id).catch(() => null);
+            if (!guild) return;
+
+            const currentMember = await guild.members.fetch(member.id).catch(() => null);
+            if (!currentMember || currentMember.user.bot) return;
+
+            const isStillUnverified = currentMember.roles.cache.has(UNVERIFIED_ROLE_ID);
+            const alreadyVerified =
+                currentMember.roles.cache.has(VERIFIED_ROLE_ID) ||
+                currentMember.roles.cache.has(USER_ROLE_ID);
+
+            if (!isStillUnverified || alreadyVerified) return;
+
+            const reminderText =
+                `👋 Ciao **${currentMember.user.username}**! Ti ricordiamo di completare la **verifica** su **${guild.name}** per sbloccare l'accesso ai canali del server.\n\n` +
+                `📜 Regolamento: <#${RULES_CHANNEL_ID}>`;
+
+            let dmSent = false;
+            try {
+                await currentMember.send({ content: reminderText });
+                dmSent = true;
+            } catch {
+                dmSent = false;
+            }
+
+            if (!dmSent && REMINDER_CHANNEL_ID) {
+                const reminderChannel = await guild.channels.fetch(REMINDER_CHANNEL_ID).catch(() => null);
+                if (reminderChannel && reminderChannel.isTextBased()) {
+                    await reminderChannel.send({
+                        content: `⏳ <@${currentMember.id}>, ricorda di completare la verifica per accedere al server! (<#${RULES_CHANNEL_ID}>)`
+                    }).catch(() => {});
+                }
+            }
+        } catch (error) {
+            console.error('Errore durante l\'invio del promemoria verifica:', error);
+        }
+    }, REMINDER_DELAY_MS);
+
+    if (typeof timer.unref === 'function') {
+        timer.unref();
+    }
+
+    pendingReminders.set(key, timer);
+}
+
 module.exports = {
     async handleMemberJoin(member) {
         if (!member || member.user.bot) return;
@@ -43,6 +111,7 @@ module.exports = {
 
         try {
             await member.roles.add(unverifiedRole.id, 'Assegnazione ruolo Non Verificato all\'ingresso');
+            scheduleUnverifiedReminder(member);
         } catch (error) {
             console.error('Errore assegnazione ruolo Non Verificato all\'ingresso:', error);
         }
@@ -100,6 +169,7 @@ module.exports = {
                 removedUnverified = true;
             }
 
+            clearReminder(guild.id, member.id);
             await sendVerificationLog(guild, member, rolesToAdd, removedUnverified);
 
             return interaction.editReply({
