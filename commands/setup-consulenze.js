@@ -13,7 +13,7 @@ module.exports = {
             .setColor('#2b2d31')
             .setTitle('🖥️ | PRENOTAZIONE CONSULENZA & BUILD PC')
             .setDescription(
-                "Desideri assemblare un nuovo PC da gaming, potenziare la tua configurazione o hai bisogno di una consulenza tecnica approfondita con il nostro team?\n\n" +
+                "Desideri un sito web o un sistema di programmazione completo, potenziare la tua configurazione o hai bisogno di una consulenza tecnica approfondita con il nostro team?\n\n" +
                 "📅 **Orari di Assistenza & Consulenza**\n" +
                 "• Lunedì - Venerdì: 15:00 - 20:00\n" +
                 "• Sabato - Domenica: 14:00 - 21:00\n\n" +
