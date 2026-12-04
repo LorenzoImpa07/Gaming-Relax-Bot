@@ -18,10 +18,10 @@ module.exports = {
                 "Benvenuto nel centro acquisti ufficiale di **Gaming Relax**!\n\n" +
                 "Esplora il nostro catalogo esclusivo dedicato al mondo tech, gaming e soprattutto alle **tastiere custom** artigianali, progettate e curate nei minimi dettagli per offrirti un'esperienza di digitazione unica.\n\n" +
                 "✨ **Cosa troverai sullo Store?**\n" +
-                "• Tastiere custom pre-assemblate e configurazioni su misura\n" +
-                "• Componentistica di alta qualità (switch, keycap, case e PCB)\n" +
+                "• Sito Web totalmente creati su misura, Bot con funzioni a piacimento e configurazioni su misura\n" +
+                "• Assistenza cowtante da parte del nostro staff\n" +
                 "• Design grafici unici ed esclusivi realizzati dai nostri professionisti\n" +
-                "• Guide, accessori e drop a tiratura limitata\n\n" +
+                "• Guide, applicazioni custom e promozioni limitata\n\n" +
                 "👇 Clicca sul pulsante sottostante per accedere subito al nostro sito web ufficiale e scoprire tutte le novità!"
             )
             .setThumbnail('attachment://logo.png')
