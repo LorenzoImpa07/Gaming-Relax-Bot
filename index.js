@@ -32,6 +32,7 @@ const tempVcHandler = require('./events/tempVcHandler'); // Importa il gestore d
 const communityTools = require('./commands/community-tools'); // Importa i comandi Sondaggio ed Evento
 const setupStatsCommand = require('./commands/setup-stats'); // Importa il comando setup statistiche
 const setupVerificaCommand = require('./commands/setup-verifica'); // Importa il comando setup verifica
+const mansioniCommand = require('./commands/mansioni'); // Importa il comando assegnazione mansioni staff
 const setupCommand = require('./commands/setup-ticket');
 const moderationCommands = require('./commands/moderation-commands');
 const ticketManageCommand = require('./commands/ticket-manage');
@@ -148,6 +149,14 @@ client.on('interactionCreate', async interaction => {
     // -------------------------------------------------------------
     if (interaction.isButton() && interaction.customId === 'verify_user_button') {
         await verificationHandler.handleVerifyButton(interaction);
+        return;
+    }
+
+    // -------------------------------------------------------------
+    // PULSANTI MANSIONI STAFF
+    // -------------------------------------------------------------
+    if (interaction.isButton() && interaction.customId.startsWith('task_')) {
+        await mansioniCommand.handleButton(interaction);
         return;
     }
 
@@ -505,7 +514,7 @@ client.on('interactionCreate', async interaction => {
     if (interaction.isStringSelectMenu() && interaction.customId === 'select_regolamento') {
         const selected = interaction.values[0];
 
-       const ruleTexts = {
+        const ruleTexts = {
             reg_gen: {
                 title: "🎮 REGOLAMENTO — GAMING RELAX",
                 desc: "Benvenuto su Gaming Relax.\nPer mantenere il server organizzato, sicuro e piacevole per tutti, ti chiediamo di rispettare le seguenti regole.\n\n" +
@@ -742,6 +751,11 @@ client.on('interactionCreate', async interaction => {
             return;
         }
 
+        if (commandName === 'assegna-mansione') {
+            await mansioniCommand.execute(interaction);
+            return;
+        }
+
         if (commandName === 'ticket') {
             await ticketManageCommand.execute(interaction);
         }
@@ -948,361 +962,4 @@ client.on('interactionCreate', async interaction => {
                     { label: '🎁 Partecipare a giveaway ed eventi', value: 'faq_giveaway_events', description: 'Come non perderti estrazioni e contest' },
                     { label: '🛒 Come effettuare un ordine', value: 'faq_ordine', description: 'Informazioni sulla procedura d\'acquisto' },
                     { label: '💳 Metodi di pagamento accettati', value: 'faq_pagamenti', description: 'Metodi di pagamento validi' },
-                    { label: '📦 Tempi di produzione e spedizione', value: 'faq_tempi', description: 'Tempistiche di lavorazione e consegna' },
-                    { label: '🛠️ Problemi con un prodotto o assistenza', value: 'faq_assistenza', description: 'Come aprire un ticket di supporto' }
-                ]);
-
-            const embed = new EmbedBuilder()
-                .setColor('#2b2d31')
-                .setTitle('❓ Domande Frequenti (FAQ) — Gaming Relax')
-                .setDescription('Hai dubbi o domande? Seleziona una delle opzioni dal menu a tendina sottostante per leggere la risposta immediata.')
-                .setFooter({ text: 'Gaming Relax | Centro FAQ' });
-
-            await interaction.channel.send({
-                embeds: [embed],
-                components: [new ActionRowBuilder().addComponents(menu)]
-            });
-        }
-    }
-
-    // 8. Gestione Invio Modale (Annunci & Giveaway)
-    else if (interaction.isModalSubmit()) {
-        if (interaction.customId === 'setup_panel_modal_annunci') {
-            const title = interaction.fields.getTextInputValue('panel_title');
-            const messageText = interaction.fields.getTextInputValue('panel_message');
-
-            panelSetupCache.set(interaction.user.id, { type: 'annunci', title, messageText });
-
-            const channelSelect = new ChannelSelectMenuBuilder()
-                .setCustomId('select_panel_channel')
-                .setPlaceholder('Seleziona il canale in cui inviarlo (#canale)')
-                .addChannelTypes(ChannelType.GuildText)
-                .setMinValues(1)
-                .setMaxValues(1);
-
-            await interaction.reply({
-                content: '✅ Dati salvati con successo!\n📍 **Adesso seleziona il canale** in cui desideri pubblicare questo annuncio:',
-                components: [new ActionRowBuilder().addComponents(channelSelect)],
-                ephemeral: true
-            });
-        }
-        else if (interaction.customId === 'giveaway_setup_modal') {
-            const prize = interaction.fields.getTextInputValue('gw_prize');
-            const winnersCount = parseInt(interaction.fields.getTextInputValue('gw_winners')) || 1;
-            const durationValue = parseInt(interaction.fields.getTextInputValue('gw_duration_value')) || 10;
-            const durationUnit = interaction.fields.getTextInputValue('gw_duration_unit').toLowerCase().trim();
-            const customDesc = interaction.fields.getTextInputValue('gw_description');
-
-            let durationMs = 0;
-            if (durationUnit.startsWith('sec')) {
-                durationMs = durationValue * 1000;
-            } else if (durationUnit.startsWith('hour') || durationUnit.startsWith('or')) {
-                durationMs = durationValue * 60 * 60 * 1000;
-            } else {
-                durationMs = durationValue * 60 * 1000;
-            }
-
-            giveawaySetupCache.set(interaction.user.id, {
-                prize,
-                winnersCount,
-                durationMs,
-                customDesc
-            });
-
-            const channelSelect = new ChannelSelectMenuBuilder()
-                .setCustomId('select_giveaway_channel')
-                .setPlaceholder('📍 Seleziona il canale in cui pubblicare il giveaway')
-                .addChannelTypes(ChannelType.GuildText)
-                .setMinValues(1)
-                .setMaxValues(1);
-
-            await interaction.reply({
-                content: '✅ Dati salvati con successo!\n📍 **Adesso seleziona il canale** testuale in cui desideri lanciare il giveaway:',
-                components: [new ActionRowBuilder().addComponents(channelSelect)],
-                ephemeral: true
-            });
-        }
-    }
-
-    // 9. Selezione del Canale (Verifica, Annunci o Giveaway)
-    else if (interaction.isChannelSelectMenu()) {
-        if (interaction.customId === 'select_verification_channel') {
-            await setupVerificaCommand.handleChannelSelect(interaction);
-            return;
-        }
-        else if (interaction.customId === 'select_panel_channel') {
-            const data = panelSetupCache.get(interaction.user.id);
-            if (!data) {
-                return interaction.reply({ content: '❌ Dati scaduti o non trovati. Riprova a digitare il comando.', ephemeral: true });
-            }
-
-            const targetChannelId = interaction.values[0];
-            const targetChannel = await client.channels.fetch(targetChannelId).catch(() => null);
-
-            if (!targetChannel) {
-                return interaction.reply({ content: '❌ Canale non valido o non trovato.', ephemeral: true });
-            }
-
-            panelSetupCache.delete(interaction.user.id);
-
-            try {
-                const logo = new AttachmentBuilder('./logo.png', { name: 'logo.png' });
-                const banner = new AttachmentBuilder('./benvenuto.jpg', { name: 'benvenuto.jpg' });
-
-                const embed = new EmbedBuilder()
-                    .setColor('#2b2d31')
-                    .setTitle(data.title)
-                    .setDescription(data.messageText)
-                    .setThumbnail('attachment://logo.png')
-                    .setImage('attachment://benvenuto.jpg')
-                    .setFooter({ text: 'Gaming Relax | Annunci Ufficiali' })
-                    .setTimestamp();
-
-                await targetChannel.send({
-                    embeds: [embed],
-                    files: [logo, banner]
-                });
-
-                await interaction.update({
-                    content: `✅ Pannello **Annuncio** pubblicato con successo in <#${targetChannelId}>!`,
-                    components: []
-                });
-
-            } catch (err) {
-                console.error('Errore durante l\'invio del pannello:', err);
-                await interaction.update({
-                    content: '❌ Si è verificato un errore. Assicurati che `logo.png` e `benvenuto.jpg` siano presenti nella cartella principale.',
-                    components: []
-                });
-            }
-        }
-        else if (interaction.customId === 'select_giveaway_channel') {
-            const data = giveawaySetupCache.get(interaction.user.id);
-            if (!data) {
-                return interaction.reply({ content: '❌ Dati scaduti o non trovati. Riprova a digitare il comando.', ephemeral: true });
-            }
-
-            const targetChannelId = interaction.values[0];
-            const targetChannel = await client.channels.fetch(targetChannelId).catch(() => null);
-
-            if (!targetChannel) {
-                return interaction.reply({ content: '❌ Canale non valido o non trovato.', ephemeral: true });
-            }
-
-            giveawaySetupCache.delete(interaction.user.id);
-
-            const endsAt = Date.now() + data.durationMs;
-            const timestampUnix = Math.floor(endsAt / 1000);
-
-            const embed = new EmbedBuilder()
-                .setColor('#5865F2')
-                .setTitle('🎉 GIVEAWAY - GAMING RELAX 🎉')
-                .setDescription(`${data.customDesc}\n\n` +
-                            `🎁 **Premio:** ${data.prize}\n` +
-                            `👑 **Vincitori:** ${data.winnersCount}\n` +
-                            `⏳ **Termina tra:** <t:${timestampUnix}:R>\n` +
-                            `👥 **Partecipanti:** 0`)
-                .setFooter({ text: `Ospitato da ${interaction.user.tag}` })
-                .setTimestamp();
-
-            const row = new ActionRowBuilder().addComponents(
-                new ButtonBuilder()
-                    .setCustomId('join_giveaway')
-                    .setLabel('Partecipa')
-                    .setStyle(ButtonStyle.Success)
-                    .setEmoji('🎉'),
-                new ButtonBuilder()
-                    .setCustomId('show_participants')
-                    .setLabel('Mostra Partecipanti')
-                    .setStyle(ButtonStyle.Secondary)
-                    .setEmoji('📋')
-            );
-
-            const gwMessage = await targetChannel.send({
-                embeds: [embed],
-                components: [row]
-            });
-
-            await interaction.update({
-                content: `✅ Giveaway pubblicato con successo in <#${targetChannelId}>!`,
-                components: []
-            });
-
-            const participants = new Set();
-            const collector = gwMessage.createMessageComponentCollector({ time: data.durationMs });
-
-            collector.on('collect', async i => {
-                if (i.customId === 'join_giveaway') {
-                    if (participants.has(i.user.id)) {
-                        participants.delete(i.user.id);
-                        await i.reply({ content: '❌ Hai rimosso la tua partecipazione al giveaway.', ephemeral: true });
-                    } else {
-                        participants.add(i.user.id);
-                        await i.reply({ content: '✅ Ti sei iscritto con successo al giveaway! Buona fortuna 🍀', ephemeral: true });
-                    }
-
-                    const currentEmbed = gwMessage.embeds[0];
-                    const updatedEmbed = EmbedBuilder.from(currentEmbed)
-                        .setDescription(currentEmbed.description.replace(/👥 \*\*Partecipanti:\*\* \d+/, `👥 **Partecipanti:** ${participants.size}`));
-
-                    await gwMessage.edit({ embeds: [updatedEmbed] }).catch(() => {});
-                }
-                else if (i.customId === 'show_participants') {
-                    if (participants.size === 0) {
-                        return i.reply({ content: '📋 Al momento non ci sono partecipanti registrati.', ephemeral: true });
-                    }
-
-                    const participantsList = Array.from(participants).map(id => `<@${id}>`).join(', ');
-
-                    await i.reply({
-                        content: `📋 **Elenco Partecipanti Attuali (${participants.size}):**\n${participantsList}`,
-                        ephemeral: true
-                    });
-                }
-            });
-
-            collector.on('end', async () => {
-                const finalRow = new ActionRowBuilder().addComponents(
-                    new ButtonBuilder()
-                        .setCustomId('join_giveaway')
-                        .setLabel('Terminato')
-                        .setStyle(ButtonStyle.Secondary)
-                        .setEmoji('🔒')
-                        .setDisabled(true),
-                    new ButtonBuilder()
-                        .setCustomId('show_participants')
-                        .setLabel('Mostra Partecipanti')
-                        .setStyle(ButtonStyle.Secondary)
-                        .setDisabled(false)
-                );
-
-                const participantsArray = Array.from(participants);
-                const currentEmbed = gwMessage.embeds[0];
-
-                if (participantsArray.length === 0) {
-                    const endedEmbed = EmbedBuilder.from(currentEmbed)
-                        .setColor('#ed4245')
-                        .setTitle('🎉 GIVEAWAY TERMINATO - GAMING RELAX 🎉')
-                        .setDescription(`🎁 **Premio:** ${data.prize}\n\n❌ Nessun partecipante valido registrato.`);
-
-                    await gwMessage.edit({ embeds: [endedEmbed], components: [finalRow] }).catch(() => {});
-                    return targetChannel.send('📢 Il giveaway è terminato, ma purtroppo non ci sono stati partecipanti.');
-                }
-
-                const winners = [];
-                const count = Math.min(data.winnersCount, participantsArray.length);
-
-                for (let i = 0; i < count; i++) {
-                    const randomIndex = Math.floor(Math.random() * participantsArray.length);
-                    winners.push(participantsArray.splice(randomIndex, 1)[0]);
-                }
-
-                const winnersMentions = winners.map(id => `<@${id}>`).join(', ');
-
-                const endedEmbed = EmbedBuilder.from(currentEmbed)
-                    .setColor('#57f287')
-                    .setTitle('🎉 GIVEAWAY CONCLUSO - GAMING RELAX 🎉')
-                    .setDescription(`🎁 **Premio:** ${data.prize}\n\n🏆 **Vincitore/i:** ${winnersMentions}\n👥 **Totale Partecipanti:** ${participants.size}`);
-
-                await gwMessage.edit({ embeds: [endedEmbed], components: [finalRow] }).catch(() => {});
-                await targetChannel.send(`🎊 Congratulazioni ${winnersMentions}! Hai/avete vinto **${data.prize}**! Contatta lo staff per riscuotere il premio.`);
-            });
-        }
-    }
-});
-
-client.once('ready', async () => {
-    console.log(`Bot online come ${client.user.tag}!`);
-
-    // Registrazione automatica dei comandi Slash su Discord
-    const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_TOKEN);
-    await rest.put(Routes.applicationCommands(client.user.id), {
-        body: [
-            ticketManageCommand.data.toJSON(),
-            socialConfigCommand.data.toJSON(),
-            setupStoreCommand.data.toJSON(),
-            setupTempVcCommand.data.toJSON(),
-            setupStatsCommand.data.toJSON(),
-            setupVerificaCommand.data.toJSON(),
-            ...communityTools.data.map(cmd => cmd.toJSON()),
-            new SlashCommandBuilder().setName('setup-ticket').setDescription('Invia il pannello dei ticket'),
-            new SlashCommandBuilder().setName('setup-giveaway').setDescription('Crea un pannello interattivo per configurare un giveaway'),
-            new SlashCommandBuilder().setName('setup-reaction-roles').setDescription('Invia il pannello per auto-assegnarsi i ruoli tramite pulsanti'),
-            new SlashCommandBuilder().setName('setup-consulenze').setDescription('Invia il pannello fisso per la prenotazione di una consulenza PC personalizzata'),
-            new SlashCommandBuilder().setName('annunci').setDescription('Crea e invia un pannello di annunci personalizzato'),
-            new SlashCommandBuilder().setName('regolamento').setDescription('Invia il pannello fisso del regolamento nel canale corrente'),
-            new SlashCommandBuilder().setName('faq').setDescription('Visualizza le risposte alle domande frequenti (FAQ)'),
-            new SlashCommandBuilder().setName('help').setDescription('Mostra il centro assistenza e informazioni su Gaming Relax'),
-            new SlashCommandBuilder()
-                .setName('warn')
-                .setDescription('Ammonisce un utente nel server')
-                .addUserOption(o => o.setName('utente').setDescription('Utente da ammonire').setRequired(true))
-                .addStringOption(o => o.setName('motivo').setDescription('Motivo dell\'avvertimento').setRequired(false)),
-            new SlashCommandBuilder().setName('unwarn').setDescription('Rimuove un warn a un utente').addUserOption(o => o.setName('utente').setDescription('Utente a cui rimuovere il warn').setRequired(true)),
-            ...moderationCommands.data.map(cmd => cmd.toJSON())
-        ]
-    });
-
-    // -------------------------------------------------------------
-    // AGGIORNAMENTO AUTOMATICO STATISTICHE SERVER
-    // -------------------------------------------------------------
-    setInterval(async () => {
-        try {
-            const config = loadConfig();
-            if (!config.stats) return;
-
-            for (const [guildId, statsPref] of Object.entries(config.stats)) {
-                const guild = client.guilds.cache.get(guildId);
-                if (!guild) continue;
-
-                const category = guild.channels.cache.find(c => c.name === '📊 STATISTICHE SERVER' && c.type === ChannelType.GuildCategory);
-                if (!category) continue;
-
-                const totalMembers = guild.memberCount;
-                const voiceMembers = guild.members.cache.filter(m => m.voice.channel).size;
-
-                for (const [chId, channel] of guild.channels.cache.filter(c => c.parentId === category.id)) {
-                    if (channel.name.includes('Membri Totali') && statsPref.total) {
-                        await channel.setName(`👥 Membri Totali: ${totalMembers}`).catch(() => {});
-                    } else if (channel.name.includes('In Vocale') && statsPref.voice) {
-                        await channel.setName(`🎙️ In Vocale: ${voiceMembers}`).catch(() => {});
-                    }
-                }
-            }
-        } catch (err) {
-            console.error('Errore nell\'aggiornamento automatico delle statistiche:', err);
-        }
-    }, 10 * 60 * 1000); // Ogni 10 minuti
-
-    // -------------------------------------------------------------
-    // SISTEMA DI AUTO-ELIMINAZIONE TICKET CHIUSI (Dopo 2 mesi)
-    // -------------------------------------------------------------
-    const CATEGORIA_CHIUSI_ID = '1540379857064558622';
-    const DUE_MESI_IN_MS = 60 * 24 * 60 * 60 * 1000; // 60 giorni in millisecondi
-
-    setInterval(async () => {
-        try {
-            for (const [guildId, guild] of client.guilds.cache) {
-                const categoria = guild.channels.cache.get(CATEGORIA_CHIUSI_ID);
-                if (!categoria) continue;
-
-                const adesso = Date.now();
-                const canaliChiusi = guild.channels.cache.filter(c => c.parentId === CATEGORIA_CHIUSI_ID);
-
-                for (const [id, channel] of canaliChiusi) {
-                    const etaCanale = adesso - channel.createdTimestamp;
-
-                    if (etaCanale > DUE_MESI_IN_MS) {
-                        await channel.delete('Eliminazione automatica: ticket chiuso da oltre 2 mesi.');
-                        console.log(`[AUTO-CLEAN] Eliminato il ticket archiviato: ${channel.name}`);
-                    }
-                }
-            }
-        } catch (error) {
-            console.error('Errore durante la pulizia automatica dei ticket chiusi:', error);
-        }
-    }, 24 * 60 * 60 * 1000); // Controlla ogni 24 ore
-});
-
-// Legge il token dalle variabili d'ambiente
-client.login(process.env.DISCORD_TOKEN);
+                    { label: '📦 Tempi di produzione e spedizione', value:
