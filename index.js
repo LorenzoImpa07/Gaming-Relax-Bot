@@ -650,45 +650,45 @@ client.on('interactionCreate', async interaction => {
     if (interaction.isStringSelectMenu() && interaction.customId === 'select_help_menu') {
         const selected = interaction.values[0];
 
-        const helpTexts = {
+       const helpTexts = {
             help_overview: {
                 title: "🚀 Panoramica del Progetto — Gaming Relax",
-                desc: "Gaming Relax è il punto di riferimento in Italia per gli appassionati di gaming, tecnologia e soprattutto **tastiere meccaniche custom**.\n\n" +
-                      "• **Cosa facciamo:** Realizziamo e customizziamo tastiere artigianali, offriamo consulenze hardware e creiamo contenuti dedicati al mondo tech.\n" +
-                      "• **La Community:** Un server pensato per chi ama condividere la propria passione per i setup, giocare insieme o confrontarsi sulla componentistica PC."
+                desc: "Gaming Relax è una community e un team di sviluppo dedicato a **bot Discord, siti web, applicazioni e soluzioni software su misura**.\n\n" +
+                      "• **Cosa facciamo:** Realizziamo bot Discord personalizzati, siti web, web app, strumenti software e consulenze tecniche.\n" +
+                      "• **La Community:** Uno spazio per confronto tech, supporto, novità sui progetti e collaborazione."
             },
-            help_store: {
-                title: "🛒 Store & Tastiere Custom",
-                desc: "Vuoi dare un look unico alla tua postazione?\n\n" +
-                      "• **Prodotti:** Trovi tastiere custom pre-assemblate, switch, keycap e accessori esclusivi.\n" +
-                      "• **Ordini:** Per acquistare o richiedere un progetto su misura, puoi consultare il canale dello store o aprire un ticket dedicato.\n" +
-                      "• **Regole:** Ricordati di leggere il `📖│regolamento` (sezione Store) prima di effettuare qualsiasi transazione."
+            help_services: {
+                title: "💻 Bot Discord, Siti Web & Software",
+                desc: "Hai bisogno di un progetto digitale su misura?\n\n" +
+                      "• **Soluzioni:** Bot Discord (ticket, moderazione, automazioni, mini-giochi), siti web, web app e utilità software.\n" +
+                      "• **Richieste:** Apri un ticket nell'apposito canale oppure consulta il canale dei servizi per concordare specifiche e dettagli.\n" +
+                      "• **Regole:** Leggi sempre il `📖│regolamento` prima di confermare una richiesta o un ordine."
             },
             help_booking: {
-                title: "🖥️ Consulenze & Build PC",
-                desc: "Hai bisogno di aiuto per scegliere i pezzi di un nuovo PC o vuoi ottimizzare la tua configurazione?\n\n" +
-                      "• **Come funziona:** Utilizziamo un sistema di prenotazione con slot orari dedicati.\n" +
-                      "• **Come prenotare:** Vai nel canale dedicato alle consulenze e clicca sul pulsante **Prenota** per compilare il modulo con il tuo budget e le tue esigenze."
+                title: "🖥️ Consulenze & Progetti su Misura",
+                desc: "Vuoi pianificare un bot, un sito web, un'applicazione o ricevere una consulenza tecnica con il team?\n\n" +
+                      "• **Come funziona:** Puoi prenotare un appuntamento indicando data, orario e dettagli del progetto.\n" +
+                      "• **Come prenotare:** Vai nel canale delle consulenze e clicca sul pulsante **Prenota** per compilare il modulo."
             },
             help_tickets: {
                 title: "🎫 Ticket & Assistenza",
-                desc: "Hai riscontrato un problema o hai bisogno del supporto diretto dello staff?\n\n" +
-                      "• **Come aprirne uno:** Vai nel canale dei ticket e seleziona l'argomento dal menu a tendina principale.\n" +
-                      "• **Regole:** Non aprire ticket multipli per lo stesso problema e mantieni sempre un comportamento educato con i membri dello staff."
+                desc: "Ti serve supporto tecnico, aggiornamenti su un progetto o assistenza diretta dallo staff?\n\n" +
+                      "• **Come aprirne uno:** Vai nel canale dei ticket e scegli la categoria dal menu a tendina principale.\n" +
+                      "• **Regole:** Non aprire più ticket per lo stesso argomento e mantieni un comportamento corretto durante il supporto."
             },
             help_roles: {
                 title: "🏷️ Ruoli & Notifiche",
-                desc: "Vuoi personalizzare la tua esperienza nel server ed evitare o ricevere notifiche mirate?\n\n" +
-                      "• Usa il pannello dei **Reaction Roles** per assegnarti in autonomia i ruoli da *Gamer*, *Keyboard Enthusiast*, o attivare le notifiche per *Store Updates* e *Giveaway*."
+                desc: "Vuoi personalizzare il tuo profilo nel server e scegliere quali avvisi ricevere?\n\n" +
+                      "• Usa il pannello dei **Reaction Roles** per gestire i tuoi ruoli e attivare o disattivare le notifiche per annunci, novità e giveaway."
             },
             help_faq_rules: {
                 title: "❓ FAQ & Regolamento",
-                desc: "Cerchi risposte rapide o vuoi consultare le linee guida?\n\n" +
-                      "• Visita il canale `❗| faq` per leggere tutte le domande frequenti sul progetto.\n" +
-                      "• Visita il canale `📖│regolamento` per consultare le regole della community e dello store."
+                desc: "Cerchi risposte rapide o le regole ufficiali del server e dei servizi?\n\n" +
+                      "• Visita il canale `❗| faq` per consultare le domande frequenti.\n" +
+                      "• Visita il canale `📖│regolamento` per leggere le regole della community e dello sviluppo su misura."
             }
         };
-
+        
         const targetData = helpTexts[selected];
         const embed = new EmbedBuilder()
             .setColor('#2b2d31')
@@ -783,12 +783,12 @@ client.on('interactionCreate', async interaction => {
                 .setCustomId('select_help_menu')
                 .setPlaceholder('📂 Seleziona una categoria di aiuto...')
                 .addOptions([
-                    { label: '🚀 Benvenuto & Panoramica', value: 'help_overview', description: 'Cos\'è Gaming Relax e cosa puoi fare nel server' },
-                    { label: '🛒 Store & Tastiere Custom', value: 'help_store', description: 'Informazioni su ordini, prodotti e personalizzazioni' },
-                    { label: '🖥️ Consulenze & Build PC', value: 'help_booking', description: 'Come prenotare una consulenza hardware' },
-                    { label: '🎫 Ticket & Assistenza', value: 'help_tickets', description: 'Come aprire un ticket e ricevere supporto' },
-                    { label: '🏷️ Ruoli & Notifiche', value: 'help_roles', description: 'Come personalizzare i tuoi ruoli nel server' },
-                    { label: '❓ FAQ & Regolamento', value: 'help_faq_rules', description: 'Dove trovare le regole e le domande frequenti' }
+                    { label: '🚀 Benvenuto & Panoramica', value: 'help_overview', description: 'Cos\'è Gaming Relax e di cosa ci occupiamo' },
+                    { label: '💻 Bot, Siti Web & Software', value: 'help_services', description: 'Progetti digitali su misura, richieste e regole' },
+                    { label: '🖥️ Consulenze & Progetti', value: 'help_booking', description: 'Come prenotare una consulenza tecnica o un confronto' },
+                    { label: '🎫 Ticket & Assistenza', value: 'help_tickets', description: 'Come aprire un ticket e ricevere supporto dallo staff' },
+                    { label: '🏷️ Ruoli & Notifiche', value: 'help_roles', description: 'Come gestire ruoli e preferenze di notifica' },
+                    { label: '❓ FAQ & Regolamento', value: 'help_faq_rules', description: 'Dove trovare domande frequenti e regole ufficiali' }
                 ]);
 
             const embed = new EmbedBuilder()
