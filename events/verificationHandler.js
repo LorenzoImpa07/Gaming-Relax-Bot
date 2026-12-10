@@ -6,7 +6,7 @@ const VERIFIED_ROLE_ID = '1576695355641307177';
 const RULES_CHANNEL_ID = '1540384404072042546';
 
 const VERIFICATION_LOG_CHANNEL_ID = 'INSERISCI_QUI_ID_CANALE_LOG'; // Opzionale: ID canale log verifiche
-const REMINDER_CHANNEL_ID = '1540385892307574904'; // Opzionale: se vuoto, invia solo in DM (se l'utente ha i DM aperti)
+const REMINDER_CHANNEL_ID = ''; // Opzionale: se vuoto, invia solo in DM (se l'utente ha i DM aperti)
 const REMINDER_DELAY_MS = 10 * 60 * 1000; // 10 minuti dopo l'ingresso
 
 const pendingReminders = new Map();
