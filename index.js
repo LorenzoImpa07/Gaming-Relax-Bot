@@ -1238,7 +1238,8 @@ client.once('ready', async () => {
     const customStatuses = [
         'Sta Programmando',
         'Sta Gestendo Gaming Relax',
-        'Sta Guardando le Papere'
+        'Sta Guardando le Papere',
+        'Sta Giocando a Mario Kart'
     ];
 
     let statusIndex = 0;
