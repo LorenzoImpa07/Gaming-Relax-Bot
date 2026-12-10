@@ -220,7 +220,7 @@ client.on('interactionCreate', async interaction => {
             .setCustomId('booking_details')
             .setLabel('Budget / Info sulla Build o Problema')
             .setStyle(TextInputStyle.Paragraph)
-            .setPlaceholder('Descrivi brevemente cosa ti serve (es. PC da 1200€ o problema tecnico)...')
+            .setPlaceholder('Descrivi brevemente cosa ti serve (es. Sito da 1200€ o problema tecnico)...')
             .setRequired(true)
             .setMaxLength(1000);
 
