@@ -505,42 +505,42 @@ client.on('interactionCreate', async interaction => {
     if (interaction.isStringSelectMenu() && interaction.customId === 'select_regolamento') {
         const selected = interaction.values[0];
 
-        const ruleTexts = {
+       const ruleTexts = {
             reg_gen: {
                 title: "🎮 REGOLAMENTO — GAMING RELAX",
                 desc: "Benvenuto su Gaming Relax.\nPer mantenere il server organizzato, sicuro e piacevole per tutti, ti chiediamo di rispettare le seguenti regole.\n\n" +
                       "**1. Rispetto**\n• È obbligatorio rispettare tutti gli utenti, clienti e membri dello staff.\n• Sono vietati insulti, molestie, provocazioni e comportamenti discriminatori.\n• Non sono ammessi contenuti offensivi, razzisti, sessisti o discriminatori.\n\n" +
                       "**2. Utilizzo dei canali**\n• Utilizza ogni canale esclusivamente per lo scopo indicato.\n• Evita spam, messaggi ripetuti e contenuti fuori tema.\n• Non utilizzare i canali di assistenza per conversazioni non pertinenti.\n\n" +
                       "**3. Pubblicità e promozioni**\n• È vietato pubblicizzare prodotti, servizi, server Discord o social senza autorizzazione dello staff.\n• Non è consentito inviare pubblicità tramite messaggi privati agli utenti del server.\n\n" +
-                      "**4. Ordini e prodotti**\n• Prima di effettuare un ordine, assicurati di aver letto attentamente tutte le informazioni relative al prodotto.\n• Le specifiche delle tastiere custom devono essere confermate dal cliente prima della produzione.\n• Eventuali modifiche dopo la conferma dell'ordine potrebbero non essere possibili o potrebbero comportare costi aggiuntivi.\n• I tempi di produzione e spedizione possono variare in base al prodotto e alla disponibilità dei materiali.\n\n" +
+                      "**4. Servizi e progetti**\n• Prima di richiedere un servizio, un bot Discord, un sito web o un'applicazione, assicurati di aver letto attentamente le informazioni disponibili.\n• Le specifiche del progetto devono essere confermate con il team prima dell'avvio dello sviluppo.\n• Eventuali modifiche dopo la conferma delle specifiche potrebbero non essere incluse o potrebbero comportare costi aggiuntivi e nuovi tempi di consegna.\n\n" +
                       "**5. Pagamenti**\n• Effettua i pagamenti esclusivamente attraverso i metodi indicati dallo staff.\n• Non effettuare pagamenti a utenti che si spacciano per membri dello staff.\n• Gaming Relax non è responsabile per pagamenti effettuati al di fuori dei canali o metodi ufficialmente indicati.\n\n" +
-                      "**6. Assistenza e ticket**\n• Per problemi relativi agli ordini utilizza il sistema di ticket o il canale dedicato.\n• Fornisci tutte le informazioni necessarie per permettere allo staff di assisterti.\n• Non aprire più ticket per lo stesso problema.\n• Mantieni un comportamento educato durante l'assistenza."
+                      "**6. Assistenza e ticket**\n• Per richieste, supporto o aggiornamenti sui servizi utilizza il sistema di ticket o i canali dedicati.\n• Fornisci tutte le informazioni necessarie per permettere allo staff di assisterti.\n• Non aprire più ticket per lo stesso problema.\n• Mantieni un comportamento educato durante l'assistenza."
             },
             reg_gen_part2: {
                 title: "🎮 REGOLAMENTO — GAMING RELAX (Parte 2)",
-                desc: "**7. Truffe e comportamenti sospetti**\n• Sono severamente vietate truffe, tentativi di frode e impersonificazione dello staff.\n• Segnala immediatamente allo staff eventuali utenti o comportamenti sospetti.\n• Non condividere password, codici di verifica o dati sensibili con nessuno.\n\n" +
-                      "**8. Contenuti vietati**\n• Non sono consentiti contenuti illegali, NSFW, violenti o comunque inappropriati.\n• È vietata la condivisione di malware, link sospetti o file potenzialmente dannosi.\n• Non condividere informazioni personali proprie o di altri utenti.\n\n" +
+                desc: "**7. Truffe e comportamenti sospetti**\n• Sono severamente vietate truffe, tentativi di frode, clonazione/rivendita non autorizzata di software e impersonificazione dello staff.\n• Segnala immediatamente allo staff eventuali utenti o comportamenti sospetti.\n• Non condividere password, token, chiavi API, codici di verifica o dati sensibili con nessuno.\n\n" +
+                      "**8. Contenuti vietati**\n• Non sono consentiti contenuti illegali, NSFW, violenti o comunque inappropriati.\n• È vietata la condivisione di malware, exploit, link sospetti o file potenzialmente dannosi.\n• Non condividere informazioni personali proprie o di altri utenti.\n\n" +
                       "**9. Staff**\n• Le indicazioni dello staff devono essere rispettate.\n• In caso di problemi con una decisione dello staff, utilizza i canali appropriati per presentare un reclamo.\n• Non fare discussioni pubbliche su provvedimenti o sanzioni.\n\n" +
                       "**10. Sanzioni**\nIl mancato rispetto del regolamento può comportare, in base alla gravità del comportamento:\n⚠️ Avvertimento\n🔇 Timeout / mute\n🚫 Espulsione dal server\n🔨 Ban permanente\n*Lo staff si riserva il diritto di intervenire anche in caso di comportamenti non esplicitamente descritti nel regolamento.*" +
-                      "\n\n**11. Accettazione del regolamento**\nEntrando e partecipando al server Gaming Relax, accetti di rispettare questo regolamento. Grazie per far parte di Gaming Relax. 🎮⌨️"
+                      "\n\n**11. Accettazione del regolamento**\nEntrando e partecipando al server Gaming Relax, accetti di rispettare questo regolamento. Grazie per far parte di Gaming Relax. 🚀💻"
             },
             reg_store: {
-                title: "🛒 REGOLAMENTO STORE — GAMING RELAX",
-                desc: "Le seguenti regole si applicano a tutti gli acquisti effettuati tramite Gaming Relax.\n\n" +
-                      "**1. Acquisti**\n• Prima di effettuare un acquisto, assicurati di aver letto attentamente la descrizione del prodotto.\n• Effettuando un ordine, il cliente dichiara di aver compreso e accettato le condizioni di vendita.\n• Non effettuare ordini se non sei sicuro di poter completare il pagamento.\n\n" +
+                title: "🛒 REGOLAMENTO SERVIZI & STORE — GAMING RELAX",
+                desc: "Le seguenti regole si applicano a tutti i servizi, i software, i bot Discord e i progetti digitali forniti tramite Gaming Relax.\n\n" +
+                      "**1. Richieste e ordini**\n• Prima di confermare una richiesta o un acquisto, assicurati di aver letto attentamente le condizioni del servizio.\n• Confermando l'ordine, il cliente dichiara di aver compreso e accettato le condizioni di fornitura e licenza.\n• Non effettuare richieste se non sei sicuro di poter completare il pagamento.\n\n" +
                       "**2. Pagamenti**\n• I pagamenti devono essere effettuati esclusivamente tramite i metodi indicati dallo staff.\n• Non effettuare pagamenti direttamente a utenti che non fanno parte dello staff autorizzato.\n• Gaming Relax non è responsabile per pagamenti effettuati tramite metodi non autorizzati.\n\n" +
-                      "**3. Prodotti Custom**\n• Le tastiere custom vengono realizzate secondo le specifiche concordate con il cliente.\n• Prima della produzione, il cliente dovrà confermare il progetto e le relative specifiche.\n• Una volta iniziata la produzione, eventuali modifiche potrebbero non essere più possibili.\n\n" +
-                      "**4. Tempi di produzione & Spedizioni**\n• I prodotti custom possono richiedere tempi di produzione superiori rispetto ai prodotti standard.\n• Il cliente è responsabile di fornire un indirizzo di spedizione corretto e completo.\n\n" +
-                      "**5. Annullamenti, rimborsi e problemi**\n• Le richieste di annullamento devono essere effettuate il prima possibile.\n• In caso di prodotto danneggiato o difettoso, contatta lo staff tramite ticket fornendo foto e video."
+                      "**3. Sviluppo e licenze**\n• Bot Discord, siti web, applicazioni e soluzioni digitali vengono realizzati secondo le specifiche concordate con il cliente.\n• L'utilizzo del codice o dei servizi è soggetto alle condizioni di licenza/utilizzo concordate: è vietata la ridistribuzione o rivendita non autorizzata.\n• Una volta avviato o consegnato il lavoro, modifiche fuori scope potrebbero richiedere un preventivo separato.\n\n" +
+                      "**4. Tempi di sviluppo & Consegna**\n• I tempi di realizzazione variano in base alla complessità del progetto e alla coda di lavoro.\n• Il cliente è tenuto a fornire con chiarezza i requisiti, gli accessi necessari e i feedback nei tempi concordati.\n\n" +
+                      "**5. Annullamenti, rimborsi e assistenza**\n• Le richieste di annullamento o modifica vanno comunicate tempestivamente allo staff.\n• In caso di bug o malfunzionamenti legati al lavoro consegnato, contatta il team tramite ticket fornendo dettagli ed eventuali log/screenshot."
             },
             reg_custom: {
-                title: "🎨 ORDINI & PERSONALIZZAZIONI",
-                desc: "Regole e condizioni per le personalizzazioni e gli ordini su misura:\n\n" +
-                      "**1. Progettazione**\n• Ogni progetto viene realizzato sulla base delle richieste concordate con il cliente (colori, materiali, layout).\n• Gaming Relax si riserva la possibilità di rifiutare richieste non realizzabili.\n\n" +
-                      "**2. Approvazione del progetto**\n• Prima della produzione verrà mostrato al cliente il progetto o le specifiche concordate.\n• Dopo l'approvazione, il progetto verrà considerato definitivo.\n\n" +
-                      "**3. Modifiche**\n• Le modifiche devono essere richieste prima dell'approvazione definitiva; dopo l'inizio della produzione potrebbero non essere possibili e comportare costi extra.\n\n" +
-                      "**4. Design Gaming Relax**\n• I design originali creati da Gaming Relax rimangono di proprietà del brand. È vietata la riproduzione o vendita non autorizzata.\n\n" +
-                      "**5. Comunicazioni & Accettazione**\n• Per qualsiasi dubbio relativo a un ordine, apri un ticket.\n• Effettuando un ordine, il cliente conferma di aver letto e accettato le regole dello Store."
+                title: "💻 SVILUPPO SU MISURA & CONSULENZE",
+                desc: "Regole e condizioni per progetti su misura, bot, siti web, app e consulenze tecniche:\n\n" +
+                      "**1. Analisi e progettazione**\n• Ogni progetto su misura viene impostato sulle funzionalità e sulle richieste concordate con il cliente.\n• Gaming Relax si riserva la possibilità di rifiutare richieste non fattibili, abusive o contrarie alle linee guida.\n\n" +
+                      "**2. Approvazione delle specifiche**\n• Prima dello sviluppo definitivo vengono concordate le funzionalità principali e il perimetro del progetto.\n• Una volta approvate le specifiche, eventuali cambi di direzione rilevanti potrebbero allungare i tempi o comportare costi extra.\n\n" +
+                      "**3. Aggiornamenti e modifiche**\n• Le richieste di modifica vanno comunicate tramite i canali ufficiali o il ticket del progetto.\n• Nuove funzionalità aggiunte in corso d'opera vengono valutate caso per caso.\n\n" +
+                      "**4. Proprietà intellettuale**\n• I progetti, i layout e il codice sviluppati da Gaming Relax restano tutelati secondo quanto previsto dagli accordi o dalla licenza del singolo servizio.\n\n" +
+                      "**5. Comunicazioni & Accettazione**\n• Per qualsiasi dubbio relativo a un progetto o una consulenza, apri un ticket.\n• Richiedendo un servizio, il cliente conferma di aver letto e accettato il regolamento di Gaming Relax."
             }
         };
 
