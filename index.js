@@ -582,55 +582,55 @@ client.on('interactionCreate', async interaction => {
         const faqTexts = {
             faq_cos_e: {
                 title: "💡 Cos'è esattamente Gaming Relax?",
-                desc: "Siamo una community e uno spazio di riferimento in Italia dedicato agli appassionati di gaming, tech e soprattutto di tastiere custom. Collaboriamo con grafici professionisti per offrire design unici ed esclusivi."
+                desc: "Siamo una community e un team di sviluppo dedicato a bot Discord, siti web, applicazioni e soluzioni digitali su misura, affiancato da consulenze tecniche e supporto per creator e community."
             },
-            faq_tastiere_tipo: {
-                title: "⌨️ Le tastiere custom sono già pronte o vanno assemblate?",
-                desc: "Trovi entrambe le opzioni! Offriamo sia configurazioni pronte all'uso curate nei minimi dettagli, sia guide, consigli e componentistica per chi vuole assemblare la propria tastiera da zero (switch, keycap, case, PCB)."
+            faq_servizi_tipo: {
+                title: "💻 Che tipo di progetti e servizi realizzate?",
+                desc: "Sviluppiamo bot Discord personalizzati (ticket, moderazione, automazioni, mini-giochi e sistemi dedicati), siti web, web app e strumenti software pensati sulle esigenze del cliente."
             },
-            faq_design_grafico: {
-                title: "🎨 Posso richiedere un design grafico personalizzato?",
-                desc: "Assolutamente sì. Nel nostro server puoi entrare in contatto con i grafici del team per valutare progetti grafici su misura, concept esclusivi e colorway personalizzate."
+            faq_design_sviluppo: {
+                title: "🎨 Posso richiedere funzionalità o interfacce personalizzate?",
+                desc: "Assolutamente sì. Ogni progetto viene impostato sulle funzionalità, sull'impostazione grafica e sulle regole richieste, concordando prima i dettagli principali."
             },
             faq_part_req: {
                 title: "🤝 Quali sono i requisiti minimi per fare una partnership?",
-                desc: "Cerchiamo principalmente server a tema gaming, tech, PC building o grafica con una community attiva e rispettosa. Non ci basiamo solo sui numeri: premiamo la qualità e l'interazione rispetto alle dimensioni del server."
+                desc: "Cerchiamo principalmente server Discord, community gaming, tech o progetti digitali attivi e ben gestiti. Valutiamo coerenza, qualità della community e collaborazione reale più che i soli numeri."
             },
             faq_part_how: {
                 title: "📝 Come faccio a richiedere una partnership?",
-                desc: "È semplicissimo! Ti basta aprire un ticket nel canale #ticket o contattare direttamente un membro dello Staff Partnership, inviando il link d'invito permanente del tuo server e una breve descrizione."
+                desc: "Apri un ticket nell'apposito canale oppure contatta lo staff indicato, inviando il link d'invito permanente del server o del progetto e una breve presentazione."
             },
             faq_part_where: {
                 title: "📍 Dove viene pubblicata la partnership una volta accettata?",
-                desc: "Il vostro messaggio o banner promozionale verrà inserito nel nostro canale dedicato alle partnership, visibile a tutti i membri della community."
+                desc: "L'annuncio o il banner della partnership viene pubblicato nel canale dedicato alle collaborazioni, così resta visibile a tutti i membri del server."
             },
             faq_staff_join: {
                 title: "💼 Come posso entrare a far parte dello staff?",
-                desc: "Quando abbiamo posizioni aperte (moderatori, helper, grafici, content creator), pubblichiamo gli annunci nel canale #annunci con tutte le istruzioni per candidarsi tramite apposito form o ticket."
+                desc: "Quando ci sono posizioni aperte (moderazione, supporto, sviluppo, grafica), pubblichiamo le informazioni negli annunci o nel pannello candidature/ticket con le istruzioni per proporsi."
             },
             faq_staff_age: {
-                title: "🎂 Ci sono requisiti d'età per entrare nello staff?",
-                desc: "Richiediamo una buona maturità, educazione, disponibilità e il rispetto delle regole del server. L'età minima viene specificata nei singoli bandi di reclutamento."
+                title: "🎂 Ci sono requisiti d'età o di esperienza per lo staff?",
+                desc: "Richiediamo serietà, educazione, affidabilità, rispetto del regolamento e competenze adeguate al ruolo. Eventuali requisiti specifici vengono indicati al momento della candidatura."
             },
             faq_giveaway_events: {
-                title: "🎁 Come posso partecipare ai giveaway e agli eventi?",
-                desc: "Basta tenere d'occhio il canale #giveaway e #eventi. Attiva le notifiche per non perderti nessuna estrazione o contest a premi!"
+                title: "🎁 Come posso partecipare a giveaway ed eventi?",
+                desc: "Controlla i canali dedicati a giveaway ed eventi e attiva le notifiche se vuoi ricevere gli avvisi su estrazioni, iniziative della community o novità."
             },
             faq_ordine: {
-                title: "🛒 Come posso effettuare un ordine?",
-                desc: "Per effettuare un ordine su Gaming Relax, puoi aprire un ticket di supporto tramite il canale dedicato oppure seguire le indicazioni presenti sullo store. Il nostro staff ti guiderà passo dopo passo nella scelta delle specifiche e nella configurazione del prodotto."
+                title: "🛒 Come posso richiedere un bot, un sito o un servizio?",
+                desc: "Puoi aprire un ticket di supporto nel canale dedicato oppure prenotare una consulenza tramite l'apposito pannello. Il team ti guiderà nella definizione delle specifiche e del preventivo."
             },
             faq_pagamenti: {
                 title: "💳 Quali metodi di pagamento accettate?",
-                desc: "Accettiamo esclusivamente i metodi di pagamento ufficiali indicati dallo staff all'interno del ticket di transazione. Non effettuare mai pagamenti verso utenti esterni o non verificati."
+                desc: "Accettiamo esclusivamente i metodi ufficiali comunicati dallo staff all'interno del ticket o del canale dedicato. Non inviare mai pagamenti a profili non verificati o al di fuori dei canali ufficiali."
             },
             faq_tempi: {
-                title: "📦 Tempi di produzione e spedizione",
-                desc: "I prodotti custom e artigianali richiedono un tempo di lavorazione dedicato per garantire la massima qualità. I tempi variano in base alla coda di produzione e alla disponibilità dei materiali. Verrai comunque aggiornato dallo staff durante tutte le fasi."
+                title: "⏱️ Quali sono i tempi di sviluppo e consegna?",
+                desc: "I tempi dipendono dalla complessità del progetto, dalla chiarezza delle specifiche fornite e dalla coda di lavorazione attuale. Riceverai aggiornamenti durante l'avanzamento del lavoro."
             },
             faq_assistenza: {
-                title: "🛠️ Ho un problema con un prodotto, come faccio?",
-                desc: "Se riscontri un problema o un difetto, recati nella sezione ticket del server e apri un'apposita richiesta di supporto. Ricordati di fornire foto o video dettagliati del problema per permettere allo staff di aiutarti più velocemente."
+                title: "🛠️ Ho un bug o bisogno di assistenza su un progetto, come faccio?",
+                desc: "Apri un ticket nella sezione di supporto indicando il progetto o il servizio, descrivendo il problema e allegando eventuali messaggi di errore, log o screenshot per velocizzare l'intervento."
             }
         };
 
@@ -952,18 +952,18 @@ client.on('interactionCreate', async interaction => {
                 .setPlaceholder('❓ Seleziona una domanda o un argomento...')
                 .addOptions([
                     { label: '💡 Cos\'è esattamente Gaming Relax?', value: 'faq_cos_e', description: 'Scopri chi siamo e di cosa ci occupiamo' },
-                    { label: '⌨️ Tastiere pronte o da assemblare?', value: 'faq_tastiere_tipo', description: 'Informazioni sui nostri prodotti e componentistica' },
-                    { label: '🎨 Design grafico personalizzato', value: 'faq_design_grafico', description: 'Richiedi concept e colorway su misura' },
-                    { label: '🤝 Requisiti per le partnership', value: 'faq_part_req', description: 'Cosa cerchiamo nei server partner' },
+                    { label: '💻 Che tipo di progetti realizzate?', value: 'faq_servizi_tipo', description: 'Bot Discord, siti web, app e software su misura' },
+                    { label: '🎨 Funzionalità e interfacce su misura', value: 'faq_design_sviluppo', description: 'Personalizzazione di logiche, comandi e layout' },
+                    { label: '🤝 Requisiti per le partnership', value: 'faq_part_req', description: 'Cosa cerchiamo nei server e progetti partner' },
                     { label: '📝 Come richiedere una partnership', value: 'faq_part_how', description: 'Procedura per proporre una collaborazione' },
-                    { label: '📍 Dove vengono pubblicate le partnership', value: 'faq_part_where', description: 'Canale di visibilità dei partner' },
-                    { label: '💼 Entrare a far parte dello staff', value: 'faq_staff_join', description: 'Come candidarsi quando ci sono posizioni aperte' },
-                    { label: '🎂 Requisiti d\'età per lo staff', value: 'faq_staff_age', description: 'Criteri di maturità ed età minima' },
-                    { label: '🎁 Partecipare a giveaway ed eventi', value: 'faq_giveaway_events', description: 'Come non perderti estrazioni e contest' },
-                    { label: '🛒 Come effettuare un ordine', value: 'faq_ordine', description: 'Informazioni sulla procedura d\'acquisto' },
-                    { label: '💳 Metodi di pagamento accettati', value: 'faq_pagamenti', description: 'Metodi di pagamento validi' },
-                    { label: '📦 Tempi di produzione e spedizione', value: 'faq_tempi', description: 'Tempistiche di lavorazione e consegna' },
-                    { label: '🛠️ Problemi con un prodotto o assistenza', value: 'faq_assistenza', description: 'Come aprire un ticket di supporto' }
+                    { label: '📍 Dove viene pubblicata la partnership', value: 'faq_part_where', description: 'Canale di visibilità per le collaborazioni' },
+                    { label: '💼 Entrare a far parte dello staff', value: 'faq_staff_join', description: 'Come proporsi per ruoli di supporto o sviluppo' },
+                    { label: '🎂 Requisiti per entrare nello staff', value: 'faq_staff_age', description: 'Affidabilità, serietà e competenze richieste' },
+                    { label: '🎁 Partecipare a giveaway ed eventi', value: 'faq_giveaway_events', description: 'Come seguire estrazioni e iniziative del server' },
+                    { label: '🛒 Come richiedere un servizio o progetto', value: 'faq_ordine', description: 'Come avviare una richiesta tramite ticket o consulenza' },
+                    { label: '💳 Metodi di pagamento accettati', value: 'faq_pagamenti', description: 'Canali e modalità di pagamento ufficiali' },
+                    { label: '⏱️ Tempi di sviluppo e consegna', value: 'faq_tempi', description: 'Come vengono stimati i tempi di realizzazione' },
+                    { label: '🛠️ Assistenza, bug o supporto tecnico', value: 'faq_assistenza', description: 'Come segnalare un problema e ricevere aiuto' }
                 ]);
 
             const embed = new EmbedBuilder()
