@@ -1,4 +1,4 @@
-const { Client, GatewayIntentBits, Partials, REST, Routes, SlashCommandBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder, ChannelSelectMenuBuilder, ChannelType, EmbedBuilder, AttachmentBuilder, StringSelectMenuBuilder, ButtonBuilder, ButtonStyle, PermissionFlagsBits } = require('discord.js');
+const { Client, GatewayIntentBits, Partials, REST, Routes, SlashCommandBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder, ChannelSelectMenuBuilder, ChannelType, EmbedBuilder, AttachmentBuilder, StringSelectMenuBuilder, ButtonBuilder, ButtonStyle, PermissionFlagsBits, ActivityType } = require('discord.js');
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -1231,6 +1231,34 @@ client.on('interactionCreate', async interaction => {
 
 client.once('ready', async () => {
     console.log(`Bot online come ${client.user.tag}!`);
+
+    // -------------------------------------------------------------
+    // ROTAZIONE AUTOMATICA STATUS BOT
+    // -------------------------------------------------------------
+    const customStatuses = [
+        'Sta Programmando',
+        'Sta Gestendo Gaming Relax',
+        'Sta Guardando le Papere'
+    ];
+
+    let statusIndex = 0;
+
+    const updateBotStatus = () => {
+        client.user.setPresence({
+            activities: [
+                {
+                    name: customStatuses[statusIndex],
+                    type: ActivityType.Custom
+                }
+            ],
+            status: 'online'
+        });
+
+        statusIndex = (statusIndex + 1) % customStatuses.length;
+    };
+
+    updateBotStatus();
+    setInterval(updateBotStatus, 30 * 1000); // Cambia stato ogni 30 secondi
 
     // Registrazione automatica dei comandi Slash su Discord
     const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_TOKEN);
