@@ -26,9 +26,9 @@ module.exports = {
             .setTitle('🎄 Riscatto Ruolo di Natale — Gaming Relax')
             .setDescription(
                 `Clicca sul pulsante qui sotto per ottenere il ruolo ${targetRole}.\n\n` +
-                `🎁 **Riscatto singolo:** se hai già questo ruolo, il bot non te lo riassegnerà una seconda volta.`
+                `🎁 **Riscatto singolo:** corri a riscattarlo prima che non sia più accessibile.`
             )
-            .setFooter({ text: 'Gaming Relax • Evento Natalizio (Sistema Separato)' })
+            .setFooter({ text: 'Gaming Relax • Evento Natalizio' })
             .setTimestamp();
 
         if (hasLogo) {
