@@ -39,6 +39,7 @@ const ticketManageCommand = require('./commands/ticket-manage');
 const socialConfigCommand = require('./commands/social-config');
 const setupStoreCommand = require('./commands/setup-store');
 const setupTempVcCommand = require('./commands/setup-temp-vc'); // Importa il comando setup stanze private
+const ruoloNataleCommand = require('./commands/ruolo-natale'); // Modulo separato riscatto ruolo natalizio
 const customModeration = require('./events/customModeration'); // Importa la moderazione custom
 
 // Mappe temporanee per memorizzare i dati dei pannelli e delle recensioni
@@ -50,6 +51,8 @@ global.clientReviewCache = new Map(); // Cache globale per le recensioni dei tic
 // GESTIONE CONFIGURAZIONE & NOTIFICHE VIDEO SOCIAL
 // -------------------------------------------------------------
 const configPath = path.join(__dirname, 'config.json');
+const GAMING_RELAX_LOGO_FILE = path.join(__dirname, 'logo.png');
+const GAMING_RELAX_LOGO_URL = 'https://raw.githubusercontent.com/LorenzoImpa07/Gaming-Relax-Bot/main/logo.png';
 
 function loadConfig() {
     if (fs.existsSync(configPath)) {
@@ -92,7 +95,7 @@ async function sendVideoNotification(client, platform, videoData) {
         .setDescription(`**${videoData.title}**\n\nUn nuovo contenuto è appena stato pubblicato. Corri a vederlo!`)
         .setAuthor({
             name: "Gaming Relax",
-            iconURL: "https://raw.githubusercontent.com/tuo-repo/Gaming-Relax-Bot-main/main/benvenuto.jpg"
+            iconURL: GAMING_RELAX_LOGO_URL
         })
         .addFields(
             { name: '🔗 Link diretto', value: `[Guarda il video su ${currentPlatform.name}](${videoData.url})` }
@@ -143,6 +146,14 @@ client.on('voiceStateUpdate', async (oldState, newState) => {
 });
 
 client.on('interactionCreate', async interaction => {
+
+    // -------------------------------------------------------------
+    // RISCATTO UNICO RUOLO NATALIZIO (MODULO SEPARATO)
+    // -------------------------------------------------------------
+    if (interaction.isButton() && interaction.customId.startsWith('claim_xmas_role_')) {
+        await ruoloNataleCommand.handleButton(interaction);
+        return;
+    }
 
     // -------------------------------------------------------------
     // PULSANTE VERIFICA UTENTE
@@ -650,7 +661,7 @@ client.on('interactionCreate', async interaction => {
     if (interaction.isStringSelectMenu() && interaction.customId === 'select_help_menu') {
         const selected = interaction.values[0];
 
-       const helpTexts = {
+        const helpTexts = {
             help_overview: {
                 title: "🚀 Panoramica del Progetto — Gaming Relax",
                 desc: "Gaming Relax è una community e un team di sviluppo dedicato a **bot Discord, siti web, applicazioni e soluzioni software su misura**.\n\n" +
@@ -688,7 +699,7 @@ client.on('interactionCreate', async interaction => {
                       "• Visita il canale `📖│regolamento` per leggere le regole della community e dello sviluppo su misura."
             }
         };
-        
+
         const targetData = helpTexts[selected];
         const embed = new EmbedBuilder()
             .setColor('#2b2d31')
@@ -753,6 +764,11 @@ client.on('interactionCreate', async interaction => {
 
         if (commandName === 'assegna-mansione') {
             await mansioniCommand.execute(interaction);
+            return;
+        }
+
+        if (commandName === 'setup-ruolo-natale') {
+            await ruoloNataleCommand.execute(interaction);
             return;
         }
 
@@ -919,6 +935,53 @@ client.on('interactionCreate', async interaction => {
 
             await interaction.showModal(modal);
         }
+        else if (commandName === 'dm-ruolo') {
+            if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
+                return interaction.reply({ content: '❌ Solo gli amministratori possono usare questo comando.', ephemeral: true });
+            }
+
+            const targetRole = interaction.options.getRole('ruolo');
+
+            if (targetRole.id === interaction.guild.id) {
+                return interaction.reply({ content: '❌ Non puoi selezionare `@everyone`. Scegli un ruolo specifico.', ephemeral: true });
+            }
+
+            const modal = new ModalBuilder()
+                .setCustomId(`dm_role_modal_${targetRole.id}`)
+                .setTitle(`📩 Annuncio DM • ${targetRole.name.slice(0, 25)}`);
+
+            const titleInput = new TextInputBuilder()
+                .setCustomId('dm_title')
+                .setLabel('Titolo dell\'annuncio')
+                .setStyle(TextInputStyle.Short)
+                .setPlaceholder('Es: 🚀 Novità su Gaming Relax! 🚀')
+                .setRequired(true)
+                .setMaxLength(150);
+
+            const bodyInput = new TextInputBuilder()
+                .setCustomId('dm_body')
+                .setLabel('Testo del messaggio (sotto "Ciao @Utente!")')
+                .setStyle(TextInputStyle.Paragraph)
+                .setPlaceholder('Scrivi qui il corpo dell\'annuncio...')
+                .setRequired(true)
+                .setMaxLength(2000);
+
+            const extraInput = new TextInputBuilder()
+                .setCustomId('dm_extra')
+                .setLabel('Riga finale / Link (opzionale)')
+                .setStyle(TextInputStyle.Short)
+                .setPlaceholder('Es: 🌐 Sito: gamingrelaxofficials.it')
+                .setRequired(false)
+                .setMaxLength(150);
+
+            modal.addComponents(
+                new ActionRowBuilder().addComponents(titleInput),
+                new ActionRowBuilder().addComponents(bodyInput),
+                new ActionRowBuilder().addComponents(extraInput)
+            );
+
+            await interaction.showModal(modal);
+        }
         else if (commandName === 'regolamento') {
             await interaction.deferReply({ ephemeral: true });
             await interaction.deleteReply().catch(() => {});
@@ -979,7 +1042,7 @@ client.on('interactionCreate', async interaction => {
         }
     }
 
-    // 8. Gestione Invio Modale (Mansioni, Annunci & Giveaway)
+    // 8. Gestione Invio Modale (Mansioni, Annunci, DM Ruolo & Giveaway)
     else if (interaction.isModalSubmit()) {
         if (interaction.customId === 'submit_task_modal') {
             await mansioniCommand.handleModalSubmit(interaction);
@@ -1002,6 +1065,75 @@ client.on('interactionCreate', async interaction => {
                 content: '✅ Dati salvati con successo!\n📍 **Adesso seleziona il canale** in cui desideri pubblicare questo annuncio:',
                 components: [new ActionRowBuilder().addComponents(channelSelect)],
                 ephemeral: true
+            });
+        }
+        else if (interaction.customId.startsWith('dm_role_modal_')) {
+            const roleId = interaction.customId.replace('dm_role_modal_', '');
+            const title = interaction.fields.getTextInputValue('dm_title');
+            const body = interaction.fields.getTextInputValue('dm_body');
+            const extraLine = interaction.fields.getTextInputValue('dm_extra') || '💻 **Sito:** `gamingrelaxofficials.it`';
+
+            await interaction.deferReply({ ephemeral: true });
+
+            await interaction.guild.members.fetch();
+
+            const targetMembers = interaction.guild.members.cache.filter(
+                member => !member.user.bot && member.roles.cache.has(roleId)
+            );
+
+            if (targetMembers.size === 0) {
+                return interaction.editReply({ content: '⚠️ Nessun utente (esclusi i bot) possiede questo ruolo.' });
+            }
+
+            await interaction.editReply({
+                content: `⏳ Invio dell'annuncio in corso a **${targetMembers.size}** utenti con il ruolo <@&${roleId}>...\n*(Tempo stimato: circa ${Math.ceil(targetMembers.size * 1.2)} secondi)*`
+            });
+
+            let sentCount = 0;
+            let failedCount = 0;
+
+            const hasLogo = fs.existsSync(GAMING_RELAX_LOGO_FILE);
+
+            for (const [, member] of targetMembers) {
+                try {
+                    const dmEmbed = new EmbedBuilder()
+                        .setColor('#57F287')
+                        .setTitle(title)
+                        .setDescription(
+                            `Ciao <@${member.id}>!\n\n` +
+                            `${body}\n\n` +
+                            `${extraLine}`
+                        )
+                        .setFooter({
+                            text: 'gamingrelaxofficials.it',
+                            iconURL: hasLogo ? 'attachment://logo.png' : interaction.guild.iconURL()
+                        });
+
+                    if (hasLogo) {
+                        dmEmbed.setThumbnail('attachment://logo.png');
+                        const logoAttachment = new AttachmentBuilder(GAMING_RELAX_LOGO_FILE, { name: 'logo.png' });
+                        await member.send({ embeds: [dmEmbed], files: [logoAttachment] });
+                    } else {
+                        if (interaction.guild.iconURL()) {
+                            dmEmbed.setThumbnail(interaction.guild.iconURL());
+                        }
+                        await member.send({ embeds: [dmEmbed] });
+                    }
+
+                    sentCount++;
+                } catch (err) {
+                    failedCount++;
+                }
+
+                await new Promise(resolve => setTimeout(resolve, 1200));
+            }
+
+            await interaction.editReply({
+                content:
+                    `✅ **Invio annuncio DM completato!**\n\n` +
+                    `👥 **Ruolo target:** <@&${roleId}>\n` +
+                    `📨 **Inviati con successo:** ${sentCount}\n` +
+                    `🔒 **Non inviati (DM chiusi):** ${failedCount}`
             });
         }
         else if (interaction.customId === 'giveaway_setup_modal') {
@@ -1064,21 +1196,31 @@ client.on('interactionCreate', async interaction => {
             panelSetupCache.delete(interaction.user.id);
 
             try {
-                const logo = new AttachmentBuilder('./logo.png', { name: 'logo.png' });
-                const banner = new AttachmentBuilder('./benvenuto.jpg', { name: 'benvenuto.jpg' });
+                const hasLogo = fs.existsSync(GAMING_RELAX_LOGO_FILE);
+                const bannerPath = path.join(__dirname, 'benvenuto.jpg');
+                const hasBanner = fs.existsSync(bannerPath);
 
+                const files = [];
                 const embed = new EmbedBuilder()
                     .setColor('#2b2d31')
                     .setTitle(data.title)
                     .setDescription(data.messageText)
-                    .setThumbnail('attachment://logo.png')
-                    .setImage('attachment://benvenuto.jpg')
                     .setFooter({ text: 'Gaming Relax | Annunci Ufficiali' })
                     .setTimestamp();
 
+                if (hasLogo) {
+                    files.push(new AttachmentBuilder(GAMING_RELAX_LOGO_FILE, { name: 'logo.png' }));
+                    embed.setThumbnail('attachment://logo.png');
+                }
+
+                if (hasBanner) {
+                    files.push(new AttachmentBuilder(bannerPath, { name: 'benvenuto.jpg' }));
+                    embed.setImage('attachment://benvenuto.jpg');
+                }
+
                 await targetChannel.send({
                     embeds: [embed],
-                    files: [logo, banner]
+                    files
                 });
 
                 await interaction.update({
@@ -1089,7 +1231,7 @@ client.on('interactionCreate', async interaction => {
             } catch (err) {
                 console.error('Errore durante l\'invio del pannello:', err);
                 await interaction.update({
-                    content: '❌ Si è verificato un errore. Assicurati che `logo.png` e `benvenuto.jpg` siano presenti nella cartella principale.',
+                    content: '❌ Si è verificato un errore. Assicurati che `logo.png` sia presente nella cartella principale.',
                     components: []
                 });
             }
@@ -1272,12 +1414,22 @@ client.once('ready', async () => {
             setupStatsCommand.data.toJSON(),
             setupVerificaCommand.data.toJSON(),
             mansioniCommand.data.toJSON(),
+            ruoloNataleCommand.data.toJSON(),
             ...communityTools.data.map(cmd => cmd.toJSON()),
             new SlashCommandBuilder().setName('setup-ticket').setDescription('Invia il pannello dei ticket'),
             new SlashCommandBuilder().setName('setup-giveaway').setDescription('Crea un pannello interattivo per configurare un giveaway'),
             new SlashCommandBuilder().setName('setup-reaction-roles').setDescription('Invia il pannello per auto-assegnarsi i ruoli tramite pulsanti'),
             new SlashCommandBuilder().setName('setup-consulenze').setDescription('Invia il pannello fisso per la prenotazione di una consulenza PC personalizzata'),
             new SlashCommandBuilder().setName('annunci').setDescription('Crea e invia un pannello di annunci personalizzato'),
+            new SlashCommandBuilder()
+                .setName('dm-ruolo')
+                .setDescription('Invia un annuncio personalizzato in DM a tutti gli utenti con un determinato ruolo')
+                .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+                .addRoleOption(option =>
+                    option.setName('ruolo')
+                        .setDescription('Il ruolo a cui inviare il messaggio privato')
+                        .setRequired(true)
+                ),
             new SlashCommandBuilder().setName('regolamento').setDescription('Invia il pannello fisso del regolamento nel canale corrente'),
             new SlashCommandBuilder().setName('faq').setDescription('Visualizza le risposte alle domande frequenti (FAQ)'),
             new SlashCommandBuilder().setName('help').setDescription('Mostra il centro assistenza e informazioni su Gaming Relax'),
