@@ -40,7 +40,9 @@ const socialConfigCommand = require('./commands/social-config');
 const setupStoreCommand = require('./commands/setup-store');
 const setupTempVcCommand = require('./commands/setup-temp-vc'); // Importa il comando setup stanze private
 const ruoloNataleCommand = require('./commands/ruolo-natale'); // Modulo separato riscatto ruolo natalizio
+const preventivoCommand = require('./commands/preventivo'); // Modulo preventivi clienti
 const customModeration = require('./events/customModeration'); // Importa la moderazione custom
+const autoResponder = require('./events/autoResponder'); // Risposte automatiche intelligenti
 
 // Mappe temporanee per memorizzare i dati dei pannelli e delle recensioni
 const panelSetupCache = new Map();
@@ -124,18 +126,37 @@ async function sendVideoNotification(client, platform, videoData) {
 module.exports = { sendVideoNotification };
 
 // -------------------------------------------------------------
-// GESTIONE EVENTO MESSAGGIO (Anti-Mass Mention)
+// GESTIONE EVENTO MESSAGGIO (Anti-Mass Mention & Auto-Risposte)
 // -------------------------------------------------------------
 client.on('messageCreate', async message => {
-    await customModeration.handleMessage(message);
+    try {
+        await customModeration.handleMessage(message);
+    } catch (err) {
+        console.error('[CUSTOM MODERATION ERROR]', err);
+    }
+
+    try {
+        await autoResponder.handleMessage(message);
+    } catch (err) {
+        console.error('[AUTO RESPONDER ERROR]', err);
+    }
 });
 
 // -------------------------------------------------------------
 // GESTIONE EVENTO INGRESSO UTENTE (Benvenuto, Non Verificato & Ruolo automatico)
 // -------------------------------------------------------------
 client.on('guildMemberAdd', async member => {
-    await verificationHandler.handleMemberJoin(member);
-    await guildMemberAdd.execute(member);
+    try {
+        await verificationHandler.handleMemberJoin(member);
+    } catch (err) {
+        console.error('[VERIFY JOIN ERROR]', err);
+    }
+
+    try {
+        await guildMemberAdd.execute(member);
+    } catch (err) {
+        console.error('[WELCOME ERROR]', err);
+    }
 });
 
 // -------------------------------------------------------------
@@ -152,6 +173,14 @@ client.on('interactionCreate', async interaction => {
     // -------------------------------------------------------------
     if (interaction.isButton() && interaction.customId.startsWith('claim_xmas_role_')) {
         await ruoloNataleCommand.handleButton(interaction);
+        return;
+    }
+
+    // -------------------------------------------------------------
+    // PULSANTI PREVENTIVI CLIENTI (MODULO SEPARATO)
+    // -------------------------------------------------------------
+    if (interaction.isButton() && (interaction.customId.startsWith('quote_accept_') || interaction.customId.startsWith('quote_decline_'))) {
+        await preventivoCommand.handleButton(interaction);
         return;
     }
 
@@ -772,6 +801,11 @@ client.on('interactionCreate', async interaction => {
             return;
         }
 
+        if (commandName === 'preventivo') {
+            await preventivoCommand.execute(interaction);
+            return;
+        }
+
         if (commandName === 'ticket') {
             await ticketManageCommand.execute(interaction);
         }
@@ -1042,8 +1076,12 @@ client.on('interactionCreate', async interaction => {
         }
     }
 
-    // 8. Gestione Invio Modale (Mansioni, Annunci, DM Ruolo & Giveaway)
+    // 8. Gestione Invio Modale (Mansioni, Annunci, DM Ruolo, Preventivi & Giveaway)
     else if (interaction.isModalSubmit()) {
+        if (interaction.customId.startsWith('quote_modal_')) {
+            await preventivoCommand.handleModalSubmit(interaction);
+            return;
+        }
         if (interaction.customId === 'submit_task_modal') {
             await mansioniCommand.handleModalSubmit(interaction);
             return;
@@ -1415,6 +1453,7 @@ client.once('ready', async () => {
             setupVerificaCommand.data.toJSON(),
             mansioniCommand.data.toJSON(),
             ruoloNataleCommand.data.toJSON(),
+            preventivoCommand.data.toJSON(),
             ...communityTools.data.map(cmd => cmd.toJSON()),
             new SlashCommandBuilder().setName('setup-ticket').setDescription('Invia il pannello dei ticket'),
             new SlashCommandBuilder().setName('setup-giveaway').setDescription('Crea un pannello interattivo per configurare un giveaway'),
